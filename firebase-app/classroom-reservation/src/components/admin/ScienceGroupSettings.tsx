@@ -168,7 +168,7 @@ export const ScienceGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
       </section>
 
       {!isSuperAdmin && (
-        <p style={{ fontSize: '0.9rem', color: '#666' }}>
+        <p style={{ fontSize: '0.9rem', color: 'var(--text-gray-6)' }}>
           メンバー登録・一覧は <strong>スーパー管理者</strong> が「ユーザー管理」と同様に操作できます（理科バッジ・理科追加/解除）。
         </p>
       )}
@@ -197,20 +197,20 @@ export const ScienceGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
                   style={{ width: '100%', maxWidth: '420px', marginBottom: '8px' }}
                   disabled={saving}
                 />
-                <p style={{ fontSize: '0.85rem', color: '#666', marginBottom: '8px' }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-gray-6)', marginBottom: '8px' }}>
                   「許可」状態のユーザーを最大80件表示します。
                 </p>
                 <div
                   style={{
                     maxHeight: '240px',
                     overflow: 'auto',
-                    border: '1px solid #ddd',
+                    border: '1px solid var(--line-gray-7)',
                     borderRadius: '4px',
                     padding: '4px 8px'
                   }}
                 >
                   {pickerRows.length === 0 ? (
-                    <p style={{ margin: '8px 0', fontSize: '0.9rem', color: '#666' }}>
+                    <p style={{ margin: '8px 0', fontSize: '0.9rem', color: 'var(--text-gray-6)' }}>
                       該当するユーザーがありません。
                     </p>
                   ) : (
@@ -226,13 +226,13 @@ export const ScienceGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
                               alignItems: 'center',
                               gap: '8px',
                               padding: '6px 4px',
-                              borderBottom: '1px solid #eee',
+                              borderBottom: '1px solid var(--line-gray-3)',
                               fontSize: '0.9rem'
                             }}
                           >
                             <span>
                               <strong>{u.displayName || '（名前なし）'}</strong>
-                              <span style={{ color: '#555', marginLeft: '8px' }}>{u.email}</span>
+                              <span style={{ color: 'var(--text-gray-7)', marginLeft: '8px' }}>{u.email}</span>
                               <code style={{ display: 'block', fontSize: '0.75rem', marginTop: '2px' }}>
                                 {u.uid}
                               </code>
@@ -284,13 +284,13 @@ export const ScienceGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           padding: '6px 0',
-                          borderBottom: '1px solid #eee'
+                          borderBottom: '1px solid var(--line-gray-3)'
                         }}
                       >
                         <span>
                           <code>{m.uid}</code>
                           {!isScienceMembershipActive(m) && (
-                            <span style={{ fontSize: '0.75rem', color: '#999', marginLeft: '8px' }}>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--text-gray-2)', marginLeft: '8px' }}>
                               （無効）
                             </span>
                           )}

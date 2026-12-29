@@ -288,7 +288,7 @@ export const ParkingGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
                   style={{
                     maxHeight: '240px',
                     overflow: 'auto',
-                    border: '1px solid #ddd',
+                    border: '1px solid var(--line-gray-7)',
                     borderRadius: '4px',
                     padding: '4px 8px'
                   }}
@@ -308,13 +308,13 @@ export const ParkingGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
                               alignItems: 'center',
                               gap: '8px',
                               padding: '6px 4px',
-                              borderBottom: '1px solid #eee',
+                              borderBottom: '1px solid var(--line-gray-3)',
                               fontSize: '0.9rem'
                             }}
                           >
                             <span>
                               <strong>{u.displayName || '（名前なし）'}</strong>
-                              <span style={{ color: '#555', marginLeft: '8px' }}>{u.email}</span>
+                              <span style={{ color: 'var(--text-gray-7)', marginLeft: '8px' }}>{u.email}</span>
                               <code style={{ display: 'block', fontSize: '0.75rem', marginTop: '2px' }}>{u.uid}</code>
                             </span>
                             <button type="button" onClick={() => handleAddMember(u.uid)} disabled={saving || already}>
@@ -363,17 +363,17 @@ export const ParkingGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
                           alignItems: 'center',
                           gap: '8px',
                           padding: '8px 0',
-                          borderBottom: '1px solid #eee',
+                          borderBottom: '1px solid var(--line-gray-3)',
                           flexWrap: 'wrap'
                         }}
                       >
                         <span>
                           <code>{m.uid}</code>
                           {m.canDelete && (
-                            <span style={{ fontSize: '0.75rem', color: '#b45309', marginLeft: '8px' }}>削除権限あり</span>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--text-amber-2)', marginLeft: '8px' }}>削除権限あり</span>
                           )}
                           {!isParkingMembershipActive(m) && (
-                            <span style={{ fontSize: '0.75rem', color: '#999', marginLeft: '8px' }}>（無効）</span>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--text-gray-2)', marginLeft: '8px' }}>（無効）</span>
                           )}
                         </span>
                         <span style={{ display: 'flex', gap: '8px' }}>

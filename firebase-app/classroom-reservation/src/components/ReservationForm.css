@@ -1,2 +1,2 @@
-.period-option.reserved { color:#999; background:#f5f5f5; }
-.period-option { color:#222; }
+.period-option.reserved { color:var(--text-gray-2); background:var(--bg-gray-6); }
+.period-option { color:var(--text-gray-11); }

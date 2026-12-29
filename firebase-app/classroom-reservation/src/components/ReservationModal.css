@@ -13,7 +13,7 @@
 }
 
 .reservation-modal {
-  background: #ffffff;
+  background: var(--color-surface);
   border-radius: var(--radius-large);
   border: 1px solid var(--color-outline);
   box-shadow: var(--elevation-3);
@@ -115,7 +115,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff5f2;
+  background: var(--bg-red-3);
   border: 1px solid var(--color-error);
   border-radius: 10px;
   padding: 10px 12px;
@@ -125,7 +125,7 @@
 }
 .inline-buttons { display: flex; gap: 8px; }
 .confirm-delete-btn {
-  background: var(--color-error);
+  background: var(--fill-error);
   color: #fff;
   border: none;
   padding: 6px 14px;
@@ -135,8 +135,8 @@
   cursor: pointer;
 }
 .cancel-delete-btn {
-  background: #eceff1;
-  color: #37474f;
+  background: var(--bg-gray-9);
+  color: var(--text-blue-16);
   border: none;
   padding: 6px 14px;
   border-radius: 6px;
@@ -145,7 +145,7 @@
   cursor: pointer;
 }
 .confirm-delete-btn:hover:not(:disabled) { background: #b91c1c; }
-.cancel-delete-btn:hover:not(:disabled) { background: #e0e3e5; }
+.cancel-delete-btn:hover:not(:disabled) { background: var(--bg-gray-13); }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px);} to { opacity: 1; transform: translateY(0);} }
 
@@ -181,8 +181,8 @@
   text-align: left;
   padding: 14px 16px;
   border-radius: var(--radius-medium);
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
+  border: 1px solid var(--line-gray-5);
+  background: var(--color-surface);
   box-shadow: none;
   min-height: 64px;
   justify-content: center;
@@ -196,14 +196,14 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: #64748b; /* slate-500 */
+  color: var(--text-blue-3); /* slate-500 */
   text-transform: none;
 }
 
 .detail-value {
   font-size: 17px;
   font-weight: 600;
-  color: #0f172a; /* slate-900 */
+  color: var(--text-blue-22); /* slate-900 */
   width: 100%;
   display: block;
   line-height: 1.5;
@@ -221,7 +221,7 @@
   font-size: 16px;
   font-weight: 600;
   text-align: left;
-  color: #0f172a;
+  color: var(--text-blue-22);
   resize: none;
   line-height: 1.4;
 }
@@ -232,21 +232,21 @@
 }
 
 .detail-card--editable.is-active {
-  border-color: #1f68d6;
+  border-color: var(--line-blue-4);
   box-shadow: 0 0 0 2px rgba(31, 104, 214, 0.2);
   background: var(--color-primary-light);
 }
 
 .detail-card--editable.is-active .detail-label {
-  color: #1f4fc1;
+  color: var(--text-blue-12);
 }
 
 .edit-hint {
   margin: 12px auto 0;
   text-align: center;
   font-size: 12px;
-  color: #4b5a70;
-  background: #f0f4fb;
+  color: var(--text-blue-14);
+  background: var(--bg-blue-1);
   padding: 6px 12px;
   border-radius: var(--radius-small);
   width: fit-content;
@@ -298,24 +298,24 @@
 }
 
 .reservation-actions .edit-button {
-  background: #eef4ff;
-  color: #1f68d6;
-  border: 1px solid rgba(31, 104, 214, 0.3);
+  background: var(--bg-blue-3);
+  color: var(--text-blue-6);
+  border: 1px solid var(--line-blue-3);
 }
 
 .reservation-actions .edit-button:hover:not(:disabled) {
-  background: #d9e8ff;
+  background: var(--bg-blue-14);
   box-shadow: var(--elevation-1);
 }
 
 .reservation-actions .delete-button {
-  background: #ffe7e7;
-  color: #c62828;
-  border: 1px solid rgba(198, 40, 40, 0.3);
+  background: var(--bg-red-5);
+  color: var(--text-red-4);
+  border: 1px solid var(--line-red-7);
 }
 
 .reservation-actions .delete-button:hover:not(:disabled) {
-  background: #ffd5d5;
+  background: var(--bg-red-8);
   box-shadow: var(--elevation-1);
 }
 
@@ -358,12 +358,12 @@
 }
 
 .reservation-actions .cancel-edit-btn {
-  background: #f1f4f8;
-  color: #4a5b70;
+  background: var(--bg-blue-2);
+  color: var(--text-blue-13);
 }
 
 .reservation-actions .cancel-edit-btn:hover:not(:disabled) {
-  background: #e0e3e5;
+  background: var(--bg-gray-13);
 }
 
 /* モバイルでは縦並び */
@@ -383,8 +383,8 @@
   align-items: center;
   gap: 12px;
   padding: 14px 18px;
-  border: 1px solid #d32f2f;
-  background: #fff6f6;
+  border: 1px solid var(--line-red-3);
+  background: var(--bg-red-1);
   border-radius: 12px;
   width: 100%;
   box-shadow: 0 3px 10px rgba(211, 47, 47, 0.12);
@@ -418,9 +418,9 @@
 }
 
 .delete-mode-btn.full {
-  background: var(--color-error);
+  background: var(--fill-error);
   color: #fff;
-  border-color: var(--color-error);
+  border-color: var(--fill-error);
 }
 
 .delete-mode-btn.full:hover:not(:disabled) {
@@ -428,13 +428,13 @@
 }
 
 .delete-mode-btn.partial {
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-error);
   border-color: var(--color-error);
 }
 
 .delete-mode-btn.partial:hover:not(:disabled) {
-  background: #fff5f2;
+  background: var(--bg-red-3);
 }
 
 .delete-mode-btn:disabled {
@@ -455,7 +455,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  background: #f8f9fa;
+  background: var(--bg-gray-3);
   border-radius: 8px;
   max-height: 200px;
   overflow-y: auto;
@@ -472,7 +472,7 @@
 }
 
 .period-checkbox-label:hover {
-  background: #e9ecef;
+  background: var(--bg-gray-11);
 }
 
 .period-checkbox-label input[type="checkbox"] {
@@ -483,10 +483,10 @@
 
 .period-checkbox-label span {
   font-size: 13px;
-  color: #37474f;
+  color: var(--text-blue-16);
   font-weight: 500;
 }
 .confirm-left { display: flex; flex-direction: column; gap: 2px; }
-.confirm-text-strong { color: #c62828; font-weight: 700; font-size: 14px; }
-.confirm-sub { color: #b71c1c; font-size: 11px; font-weight: 500; }
+.confirm-text-strong { color: var(--text-red-4); font-weight: 700; font-size: 14px; }
+.confirm-sub { color: var(--text-red-6); font-size: 11px; font-weight: 500; }
 .inline-buttons { display: flex; gap: 8px; align-items: center; }

@@ -24,7 +24,9 @@ function App() {
             whiteSpace: 'nowrap',
             fontSize: '14px',
             padding: '8px 12px',
-            maxWidth: '100%'
+            maxWidth: '100%',
+            background: 'var(--color-surface)',
+            color: 'var(--toast-text)'
           }
         }}
       />

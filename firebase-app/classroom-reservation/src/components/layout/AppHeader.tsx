@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { APP_VERSION } from '../../version';
+import { ThemeToggle } from './ThemeToggle';
 import '../MainApp.css';
 
 export type AppPage = 'classroom' | 'parking' | 'admin';
@@ -30,6 +31,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, current, extraActio
       </h1>
       <div className="header-info">
         <div className="system-info">v{APP_VERSION}</div>
+        <ThemeToggle />
         {current !== 'classroom' && (
           <Link to="/" className="admin-settings-link">
             教室予約

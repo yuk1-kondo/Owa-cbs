@@ -111,7 +111,7 @@ export const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({
           </div>
         )}
         {isAdmin && (
-          <div className="helper-text admin-hint" aria-live="polite" style={{ color: '#0066cc', fontWeight: 'bold' }}>
+          <div className="helper-text admin-hint" aria-live="polite" style={{ color: 'var(--text-blue-7)', fontWeight: 'bold' }}>
             管理者モード: 日付制限なしで予約できます
           </div>
         )}

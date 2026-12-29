@@ -1,13 +1,13 @@
 .bulk-delete-wrap {
-  border: 1px solid #ffcccc;
-  background-color: #fff5f5;
+  border: 1px solid var(--line-red-1);
+  background-color: var(--bg-red-2);
   border-radius: 8px;
   padding: 16px;
 }
 
 .bulk-delete-wrap h4 {
   margin-top: 0;
-  color: #cc0000;
+  color: var(--text-red-5);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -19,13 +19,13 @@
 
 .bulk-delete-note {
   font-size: 12px;
-  color: #666;
+  color: var(--text-gray-6);
   margin-bottom: 16px;
   line-height: 1.5;
 }
 
 .bulk-delete-note strong {
-  color: #cc0000;
+  color: var(--text-red-5);
 }
 
 .date-range-inputs {
@@ -51,19 +51,19 @@
 }
 
 .delete-btn:disabled {
-  background-color: #ccc !important;
-  border-color: #ccc !important;
+  background-color: var(--bg-gray-15) !important;
+  border-color: var(--line-gray-10) !important;
 }
 
 .msg.error {
-  color: #cc0000;
-  background-color: #ffe6e6;
-  border-color: #ffcccc;
+  color: var(--text-red-5);
+  background-color: var(--bg-red-6);
+  border-color: var(--line-red-1);
 }
 
 .msg.success {
-  color: #006600;
-  background-color: #e6ffe6;
-  border-color: #ccffcc;
+  color: var(--text-green-3);
+  background-color: var(--bg-green-1);
+  border-color: var(--line-green-1);
 }
 
