@@ -12,6 +12,8 @@ import { ReservationDataProvider } from '../contexts/ReservationDataContext';
 import { MonthlyReservationsProvider, useMonthlyReservations } from '../contexts/MonthlyReservationsContext';
 import { toDateStr } from '../utils/dateRange';
 import { lazyWithReload } from '../utils/lazyWithReload';
+import { useNarrowScreen } from '../hooks/useNarrowScreen';
+import SimpleLogin from './SimpleLogin';
 
 // 台帳の表示に不要な部品は初回の読み込みから外し、台帳が出たあとの空き時間に先読みする
 const loadSidePanel = () => import('./SidePanel');
@@ -20,6 +22,7 @@ const loadReservationSheet = () => import('./ReservationSheet');
 const SidePanel = lazyWithReload(loadSidePanel);
 const ReservationModal = lazyWithReload(loadReservationModal);
 const ReservationSheet = lazyWithReload(loadReservationSheet);
+const MobileBooking = lazyWithReload(() => import('./mobile/MobileBooking'));
 
 const isNarrowScreen = () => window.innerWidth < 600;
 
@@ -87,7 +90,8 @@ const DateNavigationButtons: React.FC<{
 };
 
 export const MainApp: React.FC = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, showLoginModal, setShowLoginModal, handleLoginSuccess } = useAuth();
+  const narrow = useNarrowScreen();
   
   // 常に今日の日付を初期値として設定（UX向上：毎回当日の予約を表示）
   const [selectedDate, setSelectedDate] = useState<string>(() => toDateStr(new Date()));
@@ -164,11 +168,12 @@ export const MainApp: React.FC = () => {
 
   return (
     <MonthlyReservationsProvider>
-      <div className="main-app">
+      <div className={narrow ? 'main-app is-mobile' : 'main-app'}>
         <AppHeader
           title="桜和高校教室予約システム"
           current="classroom"
           extraActions={
+            narrow ? undefined : (
             <button
               type="button"
               className="toggle-panel-button"
@@ -176,9 +181,22 @@ export const MainApp: React.FC = () => {
             >
               {showSidePanel ? 'パネルを閉じる' : '予約管理'}
             </button>
+            )
           }
         />
 
+        {narrow ? (
+          <main id="main-content" className="main-content">
+            <LazyBoundary>
+              <MobileBooking
+                date={selectedDate || toDateStr(new Date())}
+                onDateChange={setSelectedDate}
+                onReservationClick={handleEventClick}
+                onRequestLogin={() => setShowLoginModal(true)}
+              />
+            </LazyBoundary>
+          </main>
+        ) : (
         <main id="main-content" className="main-content">
           <div className="ledger-preview-section">
             <div className="ledger-preview-header">
@@ -240,6 +258,7 @@ export const MainApp: React.FC = () => {
             </aside>
           )}
         </main>
+        )}
 
         <AppFooter />
 
@@ -256,8 +275,19 @@ export const MainApp: React.FC = () => {
           </LazyBoundary>
         )}
 
+        {showLoginModal && narrow && (
+          <div className="modal-overlay" onClick={() => setShowLoginModal(false)}>
+            <div className="modal-content" onClick={e => e.stopPropagation()}>
+              <SimpleLogin variant="embedded" onAuthStateChange={handleLoginSuccess} />
+              <button type="button" className="modal-close-btn" aria-label="閉じる" onClick={() => setShowLoginModal(false)}>
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* 予約シート（モバイル用） */}
-        {showSheet && (
+        {!narrow && showSheet && (
           <LazyBoundary>
             <ReservationSheet
               date={selectedDate}
@@ -270,7 +300,7 @@ export const MainApp: React.FC = () => {
           </LazyBoundary>
         )}
 
-        <PanelPreloader />
+        {!narrow && <PanelPreloader />}
       </div>
     </MonthlyReservationsProvider>
   );

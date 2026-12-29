@@ -216,6 +216,7 @@ Firebase 初期化は `src/firebase/config.ts` で行い、原則：
 | 引き継ぎ（2026-08 駐車場追加後の教室台帳初回表示） | `firebase-app/docs/HANDOVER_2026-08-27_ledger-first-load-parking.md` |
 | 計画（2026-09 教室トップ初回読み込み改善） | `firebase-app/docs/PLAN_2026-09-08_classroom-first-load.md` |
 | 引き継ぎ（2026-09 初回読み込み改善・駐車場UX・駐車場名） | `firebase-app/docs/HANDOVER_2026-09-09_first-load-and-parking-ux.md` |
+| 引き継ぎ（2026-12 最適化・ダークモード・スマホ予約） | `firebase-app/docs/HANDOVER_2026-12-30_optimize-dark-mobile.md` |
 | 週末作業メモ（駐車場テスト・ルール復旧・構想） | `firebase-app/docs/HANDOVER_2026-08-27_weekend-parking-work.md` |
 | 認証 | `classroom-reservation/src/firebase/auth.ts` |
 | 管理者 | `classroom-reservation/src/firebase/admin.ts` |
@@ -247,6 +248,8 @@ Firebase 初期化は `src/firebase/config.ts` で行い、原則：
 | 2026-09-09 | **v2.21.0** | フェーズ1: ルートのコード分割（`ParkingApp`/`AdminPage` を lazy）、`AuthProvider` 化（認証リスナー1本化）。駐車場: ログイン案内バナー削除・スロットクリックでログイン。駐車場4枠名称変更＋`ensureSpots` で既存名同期。Hosting のみデプロイ。 |
 | 2026-09-09 | **v2.22.0** | フェーズ2-A: 教室・当日予約の先行取得（`authReady` 待ち解除）。予約は表示日1日分のみ。空セル対策（教室＋予約揃うまでスケルトン）は維持。本番確認OK。詳細は `HANDOVER_2026-09-09_first-load-and-parking-ux.md`。 |
 | 2026-12-30 | **v2.25.0** | フロントエンドの最適化。未使用コード・CSS の削除、教室と駐車場の台帳処理の共通化（`components/ledger/`、`hooks/useReservationRange.ts`、`hooks/useVisibleRooms.ts`）、パネル・モーダルの遅延読み込み、通信失敗時の再試行。予約の追加・編集・削除が台帳に反映されない不具合と、管理画面の再読み込みで先頭項目へ戻る不具合を修正。Hosting のみデプロイ（Rules 変更なし）。変更前の状態はコミット `06743f8`。 |
+| 2026-12-30 | **v2.26.0** | ダークモード。配色を `styles/theme.css` に集約。初期値は端末の設定、ヘッダーのボタンで切り替え、端末ごとに記憶。印刷はライトのまま。Hosting のみデプロイ。 |
+| 2026-12-30 | **v2.27.0** | スマホ専用の予約画面（幅600px未満）。日付・時限・空き教室・内容の順。PC は従来の台帳のまま。Hosting のみデプロイ。 |
 
 ---
 
