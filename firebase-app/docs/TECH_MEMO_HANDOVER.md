@@ -246,6 +246,7 @@ Firebase 初期化は `src/firebase/config.ts` で行い、原則：
 | 2026-09-08 | v2.20.1 | 教室トップ初回読み込みが遅い件の原因整理と改善計画（当時未実装）。`PLAN_2026-09-08_classroom-first-load.md`。 |
 | 2026-09-09 | **v2.21.0** | フェーズ1: ルートのコード分割（`ParkingApp`/`AdminPage` を lazy）、`AuthProvider` 化（認証リスナー1本化）。駐車場: ログイン案内バナー削除・スロットクリックでログイン。駐車場4枠名称変更＋`ensureSpots` で既存名同期。Hosting のみデプロイ。 |
 | 2026-09-09 | **v2.22.0** | フェーズ2-A: 教室・当日予約の先行取得（`authReady` 待ち解除）。予約は表示日1日分のみ。空セル対策（教室＋予約揃うまでスケルトン）は維持。本番確認OK。詳細は `HANDOVER_2026-09-09_first-load-and-parking-ux.md`。 |
+| 2026-12-30 | **v2.25.0** | フロントエンドの最適化。未使用コード・CSS の削除、教室と駐車場の台帳処理の共通化（`components/ledger/`、`hooks/useReservationRange.ts`、`hooks/useVisibleRooms.ts`）、パネル・モーダルの遅延読み込み、通信失敗時の再試行。予約の追加・編集・削除が台帳に反映されない不具合と、管理画面の再読み込みで先頭項目へ戻る不具合を修正。Hosting のみデプロイ（Rules 変更なし）。変更前の状態はコミット `06743f8`。 |
 
 ---
 
