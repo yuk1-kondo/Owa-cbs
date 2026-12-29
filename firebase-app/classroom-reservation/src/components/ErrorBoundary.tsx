@@ -15,7 +15,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div role="alert" style={{ padding: '24px', textAlign: 'center', color: '#555' }}>
+      <div role="alert" style={{ padding: '24px', textAlign: 'center', color: 'var(--text-gray-7)' }}>
         <p>画面を表示できませんでした。通信状況を確認して、再読み込みしてください。</p>
         <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
           再読み込み

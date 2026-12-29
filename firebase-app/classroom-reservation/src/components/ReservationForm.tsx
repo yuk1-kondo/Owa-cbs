@@ -164,7 +164,7 @@ export const ReservationForm: React.FC<ReservationFormProps> = ({
             maxLength={15}
             disabled={loading}
           />
-          <div className="character-count" style={{ fontSize: '0.75rem', color: '#666', marginTop: '4px' }}>
+          <div className="character-count" style={{ fontSize: '0.75rem', color: 'var(--text-gray-6)', marginTop: '4px' }}>
             {formData.title.length}/15文字
           </div>
         </div>

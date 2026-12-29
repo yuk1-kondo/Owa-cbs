@@ -391,7 +391,7 @@ export const UserAccessManager: React.FC<UserAccessManagerProps> = ({ hideTitle 
                         </button>
                       )}
                       {(isSelf || isSuperTarget) && !isSuperAdmin && (
-                        <span style={{ fontSize: '0.75rem', color: '#999' }}>-</span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-gray-2)' }}>-</span>
                       )}
                     </div>
                   </td>

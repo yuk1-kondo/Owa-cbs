@@ -182,20 +182,20 @@ export const GuidancePrivilegeSettings: React.FC<Props> = ({ currentUserId, hide
               style={{ width: '100%', maxWidth: '420px', marginBottom: '8px' }}
               disabled={saving}
             />
-            <p style={{ fontSize: '0.85rem', color: '#666', marginBottom: '8px' }}>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-gray-6)', marginBottom: '8px' }}>
               「許可」状態かつログイン履歴のあるユーザーを最大80件表示します。年度初めのログイン後に一覧へ反映されます。
             </p>
             <div
               style={{
                 maxHeight: '240px',
                 overflow: 'auto',
-                border: '1px solid #ddd',
+                border: '1px solid var(--line-gray-7)',
                 borderRadius: '4px',
                 padding: '4px 8px'
               }}
             >
               {pickerRows.length === 0 ? (
-                <p style={{ margin: '8px 0', fontSize: '0.9rem', color: '#666' }}>
+                <p style={{ margin: '8px 0', fontSize: '0.9rem', color: 'var(--text-gray-6)' }}>
                   該当するユーザーがありません（検索条件を変えるか、ユーザー管理で同期してください）。
                 </p>
               ) : (
@@ -211,13 +211,13 @@ export const GuidancePrivilegeSettings: React.FC<Props> = ({ currentUserId, hide
                           alignItems: 'center',
                           gap: '8px',
                           padding: '6px 4px',
-                          borderBottom: '1px solid #eee',
+                          borderBottom: '1px solid var(--line-gray-3)',
                           fontSize: '0.9rem'
                         }}
                       >
                         <span>
                           <strong>{u.displayName || '（名前なし）'}</strong>
-                          <span style={{ color: '#555', marginLeft: '8px' }}>{u.email}</span>
+                          <span style={{ color: 'var(--text-gray-7)', marginLeft: '8px' }}>{u.email}</span>
                           <code style={{ display: 'block', fontSize: '0.75rem', marginTop: '2px' }}>{u.uid}</code>
                         </span>
                         <button
@@ -251,7 +251,7 @@ export const GuidancePrivilegeSettings: React.FC<Props> = ({ currentUserId, hide
                 追加
               </button>
             </div>
-            <p style={{ fontSize: '0.85rem', color: '#666', marginTop: '6px' }}>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-gray-6)', marginTop: '6px' }}>
               まだ一度もログインしておらず一覧に出ない場合などに利用できます。
             </p>
           </div>
@@ -270,7 +270,7 @@ export const GuidancePrivilegeSettings: React.FC<Props> = ({ currentUserId, hide
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       padding: '6px 0',
-                      borderBottom: '1px solid #eee'
+                      borderBottom: '1px solid var(--line-gray-3)'
                     }}
                   >
                     <code>{m.uid}</code>

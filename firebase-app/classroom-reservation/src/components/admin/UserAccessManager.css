@@ -18,7 +18,7 @@
 }
 
 .uam-header p {
-  color: #666;
+  color: var(--text-gray-6);
   margin: 0;
   font-size: 0.85rem;
 }
@@ -35,15 +35,15 @@
 }
 
 .uam-error {
-  background: #ffebee;
-  border: 1px solid #ffcdd2;
-  color: #c62828;
+  background: var(--bg-pink-1);
+  border: 1px solid var(--line-pink-1);
+  color: var(--text-red-4);
 }
 
 .uam-success {
-  background: #e8f5e9;
-  border: 1px solid #c8e6c9;
-  color: #2e7d32;
+  background: var(--bg-green-2);
+  border: 1px solid var(--line-green-2);
+  color: var(--text-green-2);
 }
 
 .uam-close-btn {
@@ -61,7 +61,7 @@
 }
 
 .uam-close-btn:hover {
-  background: rgba(0, 0, 0, 0.08);
+  background: var(--bg-gray-16);
 }
 
 .uam-toolbar {
@@ -92,7 +92,7 @@
   border: 1px solid var(--color-outline);
   border-radius: var(--radius-small);
   font-size: 0.85rem;
-  background: white;
+  background: var(--color-surface);
 }
 
 .uam-refresh-btn {
@@ -135,7 +135,7 @@
 
 .uam-table td {
   padding: 10px 14px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-gray-2);
   vertical-align: middle;
 }
 
@@ -149,12 +149,12 @@
 
 .uam-email {
   font-weight: 500;
-  color: #333;
+  color: var(--text-gray-9);
 }
 
 .uam-name {
   font-size: 0.8rem;
-  color: #888;
+  color: var(--text-gray-3);
 }
 
 .uam-badge {
@@ -166,48 +166,48 @@
 }
 
 .uam-badge-allowed {
-  background: #e8f5e9;
-  color: #2e7d32;
+  background: var(--bg-green-2);
+  color: var(--text-green-2);
 }
 
 .uam-badge-blocked {
-  background: #ffebee;
-  color: #c62828;
+  background: var(--bg-pink-1);
+  color: var(--text-red-4);
 }
 
 .uam-badge-admin {
-  background: #fff3e0;
-  color: #e65100;
+  background: var(--bg-amber-1);
+  color: var(--text-amber-1);
 }
 
 .uam-badge-super {
-  background: #fce4ec;
-  color: #ad1457;
+  background: var(--bg-pink-2);
+  color: var(--text-pink-1);
 }
 
 .uam-badge-teacher {
-  background: #e3f2fd;
-  color: #1565c0;
+  background: var(--bg-blue-9);
+  color: var(--text-blue-9);
 }
 
 .uam-badge-guidance {
-  background: #ede7f6;
-  color: #4527a0;
+  background: var(--bg-purple-2);
+  color: var(--text-purple-2);
 }
 
 .uam-badge-science {
-  background: #e0f2f1;
-  color: #00695c;
+  background: var(--bg-teal-3);
+  color: var(--text-teal-1);
 }
 
 .uam-badge-none {
   background: transparent;
-  color: #bdbdbd;
+  color: var(--text-gray-1);
 }
 
 .uam-date {
   font-size: 0.78rem;
-  color: #888;
+  color: var(--text-gray-3);
   white-space: nowrap;
 }
 
@@ -287,12 +287,12 @@
 }
 
 .uam-btn-guidance-remove {
-  background: #b0bec5;
-  color: #37474f;
+  background: var(--fill-muted);
+  color: var(--text-blue-16);
 }
 
 .uam-btn-guidance-remove:hover:not(:disabled) {
-  background: #90a4ae;
+  background: var(--fill-muted-hover);
 }
 
 .uam-btn-science-add {
@@ -305,19 +305,19 @@
 }
 
 .uam-btn-science-remove {
-  background: #b2dfdb;
-  color: #004d40;
+  background: var(--bg-teal-4);
+  color: var(--text-teal-3);
 }
 
 .uam-btn-science-remove:hover:not(:disabled) {
-  background: #80cbc4;
+  background: var(--fill-teal-soft-hover);
 }
 
 .uam-loading,
 .uam-empty {
   padding: 40px 20px;
   text-align: center;
-  color: #888;
+  color: var(--text-gray-3);
   font-size: 0.9rem;
 }
 
@@ -331,7 +331,7 @@
   gap: 20px;
   flex-wrap: wrap;
   font-size: 0.85rem;
-  color: #666;
+  color: var(--text-gray-6);
 }
 
 @media (max-width: 768px) {

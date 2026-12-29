@@ -14,7 +14,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px 24px;
-  background: #ffffff;
+  background: var(--color-surface);
   border-bottom: 1px solid var(--color-outline);
   color: var(--color-on-surface);
   box-shadow: var(--elevation-header);
@@ -55,7 +55,7 @@
 
 /* 統一: ボタンスタイル (旧二重定義除去) */
 .toggle-panel-button {
-  background: #ffffff;
+  background: var(--color-surface);
   color: var(--color-primary);
   border: 1px solid var(--color-outline-variant);
   padding: var(--spacing-sm) var(--spacing-md);
@@ -68,9 +68,9 @@
   backdrop-filter: none;
 }
 .toggle-panel-button:hover {
-  background: var(--color-primary);
+  background: var(--fill-primary);
   color: var(--color-on-primary);
-  border-color: var(--color-primary);
+  border-color: var(--fill-primary);
 }
 
 .header-info {
@@ -92,6 +92,26 @@
   font-weight: 600;
   border: none;
   box-shadow: none;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--color-on-surface-variant);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-medium);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--color-on-surface);
+  background: var(--color-surface-alt);
+  border-color: var(--color-outline);
 }
 
 /* 管理ページへの導線（予約台帳ヘッダー） */
@@ -231,8 +251,8 @@
 .ledger-preview-manage {
   padding: 10px 16px;
   border-radius: var(--radius-small);
-  border: 1px solid var(--color-primary);
-  background: var(--color-primary);
+  border: 1px solid var(--fill-primary);
+  background: var(--fill-primary);
   color: var(--color-on-primary);
   font-weight: 600;
   font-size: 0.92rem;
@@ -399,7 +419,7 @@
     width: 100%;
     height: 40vh;
     border-left: none;
-    border-top: 1px solid #e9ecef;
+    border-top: 1px solid var(--line-gray-4);
     box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
   }
   
@@ -442,7 +462,7 @@
   .mobile-close-panel {
     display: block;
     width: 100%;
-    background: var(--color-primary);
+    background: var(--fill-primary);
     color: var(--color-on-primary);
     border: none;
     padding: 12px 16px;
@@ -487,28 +507,5 @@
   to {
     transform: translateX(0);
     opacity: 1;
-  }
-}
-
-/* ダークモード対応 (無効化: 常にライトトーンを維持) */
-/*
-@media (prefers-color-scheme: dark) {
-  .main-app { background-color: #1a1a1a; color: #e0e0e0; }
-  .main-header { background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); }
-  .side-panel-section { background: #2c2c2c; border-left-color: #404040; }
-  .main-footer { background: var(--color-surface) !important; color: var(--color-on-surface-variant) !important; }
-}
-*/
-/* 代替: ダークモードでもライト配色固定（ヘッダーもフラットのまま） */
-@media (prefers-color-scheme: dark) {
-  .main-app, .side-panel-section, .main-footer { 
-    background: var(--color-background) !important; 
-    color: var(--color-on-surface) !important; 
-  }
-  .main-header { 
-    background: var(--color-surface) !important; 
-    border-bottom: 1px solid var(--color-outline) !important;
-    color: var(--color-on-surface) !important; 
-    box-shadow: none !important;
   }
 }

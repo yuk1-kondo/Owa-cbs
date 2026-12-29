@@ -42,7 +42,7 @@ export const ParkingLedgerView: React.FC<ParkingLedgerViewProps> = ({
       onReservationClick={onReservationClick}
     >
       {spotsLoaded && spots.length === 0 && (
-        <p style={{ margin: '8px 4px 0', fontSize: '0.9rem', color: '#666' }}>
+        <p style={{ margin: '8px 4px 0', fontSize: '0.9rem', color: 'var(--text-gray-6)' }}>
           駐車場枠がまだ登録されていません。管理者が「管理・設定」から枠を登録してください。
         </p>
       )}

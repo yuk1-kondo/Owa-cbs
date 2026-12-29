@@ -3,7 +3,7 @@
   height: 100%; 
   display: flex; 
   flex-direction: column; 
-  background: #fafbfc;
+  background: var(--bg-gray-2);
 }
 
 .rtm-header { 
@@ -13,21 +13,21 @@
   margin-bottom: 20px; 
   flex-shrink: 0; 
   padding-bottom: 16px;
-  border-bottom: 2px solid #e9ecef;
+  border-bottom: 2px solid var(--line-gray-4);
 }
 
 .rtm-header h3 { 
   margin: 0; 
   font-size: 20px; 
   font-weight: 700; 
-  color: #2c3e50;
+  color: var(--text-blue-19);
 }
 
 .rtm-header button { 
   margin-left: 12px; 
   padding: 8px 16px; 
-  border: 1px solid var(--color-primary); 
-  background: var(--color-primary); 
+  border: 1px solid var(--fill-primary); 
+  background: var(--fill-primary); 
   color: white; 
   border-radius: 6px; 
   cursor: pointer; 
@@ -36,23 +36,23 @@
 }
 
 .rtm-header button:hover { 
-  background: var(--color-primary-dark); 
+  background: var(--fill-primary-dark); 
   transform: translateY(-1px);
   box-shadow: 0 2px 8px rgba(0,123,255,0.3);
 }
 
 .rtm-header button:disabled { 
-  background: #e9ecef; 
-  border-color: #e9ecef; 
+  background: var(--bg-gray-11); 
+  border-color: var(--line-gray-4); 
   cursor: not-allowed; 
   transform: none;
   box-shadow: none;
 }
 
 .rtm-error { 
-  color: #dc3545; 
-  background: #f8d7da; 
-  border: 1px solid #f5c6cb; 
+  color: var(--text-red-2); 
+  background: var(--bg-pink-3); 
+  border: 1px solid var(--line-pink-2); 
   padding: 12px 16px; 
   border-radius: 6px; 
   margin-bottom: 16px; 
@@ -61,7 +61,7 @@
 }
 
 .rtm-loading { 
-  color: #6c757d; 
+  color: var(--text-gray-4); 
   margin: 12px 0; 
   flex-shrink: 0; 
   text-align: center;
@@ -74,8 +74,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-  border: 1px solid #dee2e6;
+  background: linear-gradient(135deg, var(--bg-gray-3) 0%, var(--bg-gray-11) 100%);
+  border: 1px solid var(--line-gray-6);
   border-bottom: none;
   border-radius: 12px 12px 0 0;
   flex-shrink: 0;
@@ -84,7 +84,7 @@
 
 .rtm-selection-info {
   font-size: 14px;
-  color: #495057;
+  color: var(--text-gray-8);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -103,8 +103,8 @@
 
 .rtm-action-buttons button {
   padding: 8px 16px;
-  border: 1px solid var(--color-primary);
-  background: var(--color-primary);
+  border: 1px solid var(--fill-primary);
+  background: var(--fill-primary);
   color: white;
   border-radius: 6px;
   cursor: pointer;
@@ -114,14 +114,14 @@
 }
 
 .rtm-action-buttons button:hover:not(:disabled) {
-  background: var(--color-primary-dark);
+  background: var(--fill-primary-dark);
   transform: translateY(-1px);
   box-shadow: 0 2px 8px rgba(0,123,255,0.3);
 }
 
 .rtm-action-buttons button:disabled {
-  background: #e9ecef;
-  border-color: #e9ecef;
+  background: var(--bg-gray-11);
+  border-color: var(--line-gray-4);
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
@@ -141,9 +141,9 @@
 .rtm-table-container { 
   flex: 1; 
   overflow: hidden; 
-  border: 1px solid #dee2e6; 
+  border: 1px solid var(--line-gray-6); 
   border-radius: 0 0 12px 12px; /* 上部の角を丸くしない */
-  background: white;
+  background: var(--color-surface);
   display: flex;
   flex-direction: column;
   max-height: 250px; /* 編集フォーム用にスペース確保 */
@@ -161,13 +161,13 @@
 .rtm-table thead { 
   position: sticky; 
   top: 0; 
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); 
+  background: linear-gradient(135deg, var(--bg-gray-3) 0%, var(--bg-gray-11) 100%); 
   z-index: 10;
   flex-shrink: 0;
 }
 
 .rtm-table th, .rtm-table td { 
-  border: 1px solid #e9ecef; 
+  border: 1px solid var(--line-gray-4); 
   padding: 8px 12px; /* パディングを適切に */
   text-align: left; 
   white-space: nowrap;
@@ -175,11 +175,11 @@
 }
 
 .rtm-table th { 
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); 
+  background: linear-gradient(135deg, var(--bg-gray-3) 0%, var(--bg-gray-11) 100%); 
   font-weight: 700; 
-  border-bottom: 2px solid #dee2e6;
+  border-bottom: 2px solid var(--line-gray-6);
   font-size: 12px; /* ヘッダーフォントをさらに小さく */
-  color: #495057;
+  color: var(--text-gray-8);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -191,15 +191,15 @@
 
 /* 選択状態のスタイル */
 .rtm-table tr.selected {
-  background-color: #e3f2fd;
+  background-color: var(--bg-blue-9);
 }
 
 .rtm-table tr:hover {
-  background-color: #f5f5f5;
+  background-color: var(--bg-gray-6);
 }
 
 .rtm-table tr.selected:hover {
-  background-color: #bbdefb;
+  background-color: var(--bg-blue-16);
 }
 
 /* チェックボックスのスタイル */
@@ -211,10 +211,10 @@
 
 /* 編集フォーム - 全体表示 */
 .rtm-editor { 
-  border: 1px solid #dee2e6; 
+  border: 1px solid var(--line-gray-6); 
   border-radius: 12px; 
   padding: 20px; 
-  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%); 
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--bg-gray-3) 100%); 
   overflow-y: visible;
   flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(0,0,0,0.08);
@@ -233,7 +233,7 @@
   display: block; 
   margin-bottom: 6px; 
   font-weight: 600; 
-  color: #495057; 
+  color: var(--text-gray-8); 
   font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -242,12 +242,12 @@
 .form-row input, .form-row select { 
   width: 100%; 
   padding: 10px 14px; 
-  border: 2px solid #e9ecef; 
+  border: 2px solid var(--line-gray-4); 
   border-radius: 8px; 
   font-size: 14px; 
   min-height: 42px; 
   box-sizing: border-box; 
-  background: white;
+  background: var(--color-surface);
   transition: all 0.2s ease;
   display: block;
 }
@@ -265,7 +265,7 @@
   justify-content: flex-end; 
   margin-top: 16px; 
   padding-top: 12px;
-  border-top: 2px solid #e9ecef;
+  border-top: 2px solid var(--line-gray-4);
 }
 
 .rtm-editor-actions button { 
@@ -285,8 +285,8 @@
 }
 
 .rtm-editor-actions button:last-child { 
-  background: var(--color-primary); 
-  border-color: var(--color-primary); 
+  background: var(--fill-primary); 
+  border-color: var(--fill-primary); 
   color: white; 
 }
 
@@ -302,9 +302,9 @@
   align-items: flex-start;
   margin-top: 6px;
   padding: 12px;
-  background: #fff;
+  background: var(--color-surface);
   border-radius: 8px;
-  border: 2px solid #e9ecef;
+  border: 2px solid var(--line-gray-4);
   width: 100%;
   max-width: none;
   margin-left: 0;
@@ -324,7 +324,7 @@
 .weekday-label, .period-label {
   font-size: 12px;
   font-weight: 700;
-  color: #495057;
+  color: var(--text-gray-8);
   margin-bottom: 6px;
   text-transform: uppercase;
   letter-spacing: 0.8px;
@@ -387,7 +387,7 @@
   align-items: center;
   justify-content: center;
   padding: 8px 12px;
-  border: 2px solid #dee2e6;
+  border: 2px solid var(--line-gray-6);
   border-radius: 8px;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -404,16 +404,16 @@
 /* Export options row */
 
 .toggle.on {
-  background: var(--color-primary);
+  background: var(--fill-primary);
   color: #fff;
-  border-color: var(--color-primary);
+  border-color: var(--fill-primary);
   box-shadow: none;
 }
 
 .toggle.off {
-  background: #f8f9fa;
-  color: #6c757d;
-  border-color: #dee2e6;
+  background: var(--bg-gray-3);
+  color: var(--text-gray-4);
+  border-color: var(--line-gray-6);
 }
 
 .toggle:hover {
@@ -422,7 +422,7 @@
 }
 
 .toggle.on:hover {
-  background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
+  background: var(--fill-primary-dark);
+  border-color: var(--fill-primary-dark);
   color: #fff;
 }

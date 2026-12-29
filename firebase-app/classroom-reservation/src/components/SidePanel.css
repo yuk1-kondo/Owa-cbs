@@ -68,7 +68,7 @@
 .date-input-group input[type="date"] {
   flex: 1;
   padding: 4px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--line-gray-7);
   border-radius: 3px;
   font-size: 11px;
 }
@@ -76,8 +76,8 @@
 /* ユーザー情報セクション */
 .user-info-section {
   padding: 16px 20px;
-  background: #f5f5f5;
-  border-bottom: 1px solid #ddd;
+  background: var(--bg-gray-6);
+  border-bottom: 1px solid var(--line-gray-7);
 }
 
 .current-user-info {
@@ -88,14 +88,14 @@
 
 .user-name {
   font-weight: 700;
-  color: #1f2937; /* Slate 800 */
+  color: var(--text-blue-21); /* Slate 800 */
   font-size: 14px;
 }
 
 .logout-button {
-  background: var(--color-error-light, #FFEBEE);
-  border: 1px solid var(--color-error, #F44336);
-  color: var(--color-error, #F44336);
+  background: var(--color-error-light);
+  border: 1px solid var(--color-error);
+  color: var(--color-error);
   padding: 6px 12px;
   border-radius: 6px;
   cursor: pointer;
@@ -110,7 +110,7 @@
 }
 
 .logout-button:hover {
-  background-color: var(--color-error, #F44336);
+  background-color: var(--fill-error);
   color: #fff;
   box-shadow: var(--elevation-1);
 }
@@ -121,7 +121,7 @@
 
 .login-message {
   font-size: 13px;
-  color: #666;
+  color: var(--text-gray-6);
   margin-bottom: 12px;
   line-height: 1.4;
 }
@@ -165,7 +165,7 @@
 .side-panel-header h3 {
   margin: 0;
   font-size: 1.18em;
-  color: #1f2a35;
+  color: var(--text-blue-20);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -180,15 +180,15 @@
   border: none;
   font-size: 1.2em;
   cursor: pointer;
-  color: #666;
+  color: var(--text-gray-6);
   padding: 5px;
   border-radius: 3px;
   transition: background-color 0.2s;
 }
 
 .close-button:hover {
-  background-color: #e0e0e0;
-  color: #333;
+  background-color: var(--bg-gray-14);
+  color: var(--text-gray-9);
 }
 
 .side-panel-content {
@@ -207,11 +207,11 @@
 
 .selected-date h4 {
   margin: 0 0 18px 0;
-  color: #1f2a35;
+  color: var(--text-blue-20);
   font-size: 1.05em;
   font-weight: 600;
   padding: 12px 14px;
-  background: #ffffff;
+  background: var(--color-surface);
   border-radius: var(--radius-medium);
   border: 1px solid var(--color-outline);
   box-shadow: none;
@@ -225,7 +225,7 @@
 .create-button {
   width: 100%;
   padding: 14px;
-  background: var(--color-primary);
+  background: var(--fill-primary);
   color: white;
   border: none;
   border-radius: var(--radius-medium);
@@ -237,7 +237,7 @@
 }
 
 .create-button:hover:not(:disabled) {
-  background: var(--color-primary-dark);
+  background: var(--fill-primary-dark);
   box-shadow: var(--elevation-1);
 }
 
@@ -248,7 +248,7 @@
 }
 
 .reservation-form {
-  background: #ffffff;
+  background: var(--color-surface);
   padding: 20px;
   border-radius: var(--radius-medium);
   border: 1px solid var(--color-outline);
@@ -266,7 +266,7 @@
 
 .reservation-form h5 {
   margin: 0 0 15px 0;
-  color: #333;
+  color: var(--text-gray-9);
   font-size: 1em;
   font-weight: 600;
 }
@@ -287,7 +287,7 @@
 .form-group label {
   display: block;
   margin-bottom: 5px;
-  color: #333;
+  color: var(--text-gray-9);
   font-weight: 500;
   font-size: 0.9em;
 }
@@ -297,7 +297,7 @@
 .form-group input[type="date"] {
   width: 100%;
   padding: 9px 12px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--line-gray-10);
   border-radius: var(--radius-small);
   font-size: 0.9em;
   box-sizing: border-box;
@@ -332,7 +332,7 @@
 }
 
 .form-group label:has(input[type="checkbox"]):hover {
-  background-color: #f0f0f0;
+  background-color: var(--bg-gray-8);
 }
 
 .form-group select:focus,
@@ -344,7 +344,7 @@
 
 .form-group select:disabled,
 .form-group input:disabled {
-  background-color: #e9ecef;
+  background-color: var(--bg-gray-11);
   opacity: 0.6;
 }
 
@@ -389,10 +389,10 @@
   gap: 8px;
   max-height: 200px;
   overflow-y: auto;
-  border: 1px solid #e9ecef;
+  border: 1px solid var(--line-gray-4);
   border-radius: 4px;
   padding: 8px;
-  background: white;
+  background: var(--color-surface);
 }
 
 .cancel-button {
@@ -420,7 +420,7 @@
 .submit-button {
   flex: 1;
   padding: 10px;
-  background: var(--color-primary);
+  background: var(--fill-primary);
   color: white;
   border: none;
   border-radius: var(--radius-small);
@@ -431,7 +431,7 @@
 }
 
 .submit-button:hover:not(:disabled) {
-  background: var(--color-primary-dark);
+  background: var(--fill-primary-dark);
 }
 
 .submit-button:disabled {
@@ -447,7 +447,7 @@
 
 .loading-message {
   text-align: center;
-  color: #6c757d;
+  color: var(--text-gray-4);
   padding: 20px;
   font-style: italic;
 }
@@ -457,7 +457,7 @@
 .reservation-title {
   font-weight: 600;
   margin-bottom: 8px;
-  color: #2c3e50;
+  color: var(--text-blue-19);
   font-size: 0.95em;
 }
 
@@ -472,14 +472,14 @@
   border: none;
   font-size: 1.1em;
   cursor: pointer;
-  color: #dc3545;
+  color: var(--text-red-2);
   padding: 4px;
   border-radius: 3px;
   transition: background-color 0.2s;
 }
 
 .delete-button:hover:not(:disabled) {
-  background-color: #f8d7da;
+  background-color: var(--bg-pink-3);
 }
 
 .delete-button:disabled {
@@ -493,7 +493,7 @@
   justify-content: center;
   height: 100%;
   padding: 40px 20px;
-  color: #6c757d;
+  color: var(--text-gray-4);
   text-align: center;
 }
 
@@ -508,7 +508,7 @@
   .side-panel {
     max-width: 100%;
     border-left: none;
-    border-top: 1px solid #e9ecef;
+    border-top: 1px solid var(--line-gray-4);
   }
   
   .side-panel-header {
@@ -554,14 +554,14 @@
 
 .period-input-group label {
   font-size: 11px;
-  color: #666;
+  color: var(--text-gray-6);
   margin-bottom: 4px;
 }
 
 /* 重複警告スタイル */
 .conflict-warning {
-  background-color: #fff3cd;
-  border: 1px solid #ffeaa7;
+  background-color: var(--bg-amber-2);
+  border: 1px solid var(--line-amber-1);
   border-radius: 6px;
   padding: 12px;
   margin: 10px 0;
@@ -570,14 +570,14 @@
 
 .conflict-header {
   font-weight: 600;
-  color: #856404;
+  color: var(--text-amber-3);
   font-size: 13px;
   margin-bottom: 8px;
 }
 
 .conflict-details {
   font-size: 12px;
-  color: #856404;
+  color: var(--text-amber-3);
   line-height: 1.4;
 }
 
@@ -613,12 +613,12 @@
 }
 
 /* helper-text for DateRangeSelector */
-.helper-text { font-size: 12px; color: #666; margin-top: 4px; }
+.helper-text { font-size: 12px; color: var(--text-gray-6); margin-top: 4px; }
 
 /* 情報メッセージスタイル */
 .info-message {
-  background: #eef4ff;
-  border: 1px solid rgba(31, 104, 214, 0.2);
+  background: var(--bg-blue-3);
+  border: 1px solid var(--line-blue-2);
   border-radius: var(--radius-medium);
   padding: 14px 18px;
   margin: 18px 0;
@@ -628,7 +628,7 @@
 
 .info-message p {
   margin: 0;
-  color: #1f4fc1;
+  color: var(--text-blue-12);
   font-size: 12px; /* 1行に収めるため縮小 */
   font-weight: 500;
   white-space: nowrap; /* 2行折返し防止 */
@@ -662,7 +662,7 @@
 }
 
 .modal-content {
-  background: white;
+  background: var(--color-surface);
   border-radius: 8px;
   max-width: 90vw;
   max-height: 90vh;
@@ -737,19 +737,19 @@
 }
 
 .login-button {
-  background-color: var(--color-primary);
+  background-color: var(--fill-primary);
 }
 
 .login-button:hover {
-  background-color: var(--color-primary-dark);
+  background-color: var(--fill-primary-dark);
 }
 
 .create-button {
-  background: var(--color-primary);
+  background: var(--fill-primary);
 }
 
 .create-button:hover:not(:disabled) {
-  background: var(--color-primary-dark);
+  background: var(--fill-primary-dark);
 }
 
 .only-mobile .mobile-inline-close-wrapper { padding:4px 8px; }
@@ -765,7 +765,7 @@
   border: none;
   font-size: 18px;
   line-height: 1;
-  color: #6b7280; /* slate-500 */
+  color: var(--text-blue-4); /* slate-500 */
   cursor: pointer;
   border-radius: 6px;
   width: 32px;
@@ -776,6 +776,6 @@
 }
 
 .modal-close-btn:hover {
-  background: #f3f4f6; /* slate-100 */
-  color: #374151; /* slate-700 */
+  background: var(--bg-gray-7); /* slate-100 */
+  color: var(--text-blue-17); /* slate-700 */
 }
