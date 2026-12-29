@@ -56,9 +56,9 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/parking_group_members/$(request.auth.uid)).data.canDelete == true;
     }
 
-    // 駐車場データは認証済みなら誰でも利用可。画面側のパスコードは UI ゲート（会議室削除と同様）。
-    function canUseParking() {
-      return isAuthenticated();
+    // 駐車場：管理者は常に全操作可。一般ユーザーはグループメンバー登録が必要。
+    function canReserveParking() {
+      return isAdmin() || isParkingGroupMember();
     }
 
     // 管理者ユーザー管理コレクション
@@ -181,27 +181,33 @@ service cloud.firestore {
     }
 
     match /parking_spots/{spotId} {
-      allow read: if canUseParking();
+      allow read: if true;
       allow write: if isAdmin();
     }
 
     match /parking_reservations/{reservationId} {
-      allow read: if canUseParking();
-      allow create: if canUseParking()
+      allow read: if true;
+      allow create: if canReserveParking()
         && request.resource.data.createdBy == request.auth.uid;
-      allow update: if canUseParking()
-        && (request.auth.uid == resource.data.createdBy || isAdmin());
-      allow delete: if canUseParking()
-        && (
-          request.auth.uid == resource.data.createdBy ||
-          isAdmin() ||
-          isParkingDeleter()
+      allow update: if isAdmin()
+        || (
+          isAuthenticated()
+          && request.auth.uid == resource.data.createdBy
+          && canReserveParking()
+        );
+      allow delete: if isAdmin()
+        || (
+          isAuthenticated()
+          && (
+            request.auth.uid == resource.data.createdBy ||
+            isParkingDeleter()
+          )
         );
     }
 
     match /parking_slots/{slotId} {
-      allow read: if canUseParking();
-      allow create, update, delete: if canUseParking();
+      allow read: if true;
+      allow create, update, delete: if canReserveParking();
     }
   }
 }

@@ -12,17 +12,13 @@ import { systemSettingsService } from '../firebase/settings';
 import PasscodeModal from './PasscodeModal';
 
 interface ReservationModalProps {
-  isOpen: boolean;
   reservationId: string | null;
   onClose: () => void;
-  onReservationUpdated?: () => void;
 }
 
 export const ReservationModal: React.FC<ReservationModalProps> = ({
-  isOpen,
   reservationId,
-  onClose,
-  onReservationUpdated
+  onClose
 }) => {
   // isSuperAdmin はUI制御に未使用のため削除
   const [reservation, setReservation] = useState<Reservation | null>(null);
@@ -35,7 +31,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editReservationName, setEditReservationName] = useState('');
-  const { refetch, removeReservation } = useMonthlyReservations();
+  const { refetch, removeReservation, updateReservation } = useMonthlyReservations();
   
   // パスコード関連の状態
   const [showPasscodeModal, setShowPasscodeModal] = useState(false);
@@ -94,20 +90,8 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
 
   // 予約データを取得
   useEffect(() => {
-    if (isOpen && reservationId) {
-      loadReservation();
-    } else if (!isOpen) {
-      // モーダルが閉じられた時に状態をリセット
-      setReservation(null);
-      setLoading(false);
-      setError('');
-      setShowDeleteConfirm(false);
-      setDeleteMode(null);
-      setSelectedPeriodsToDelete(new Set());
-      setIsEditing(false);
-      setShowPasscodeModal(false);
-    }
-  }, [isOpen, reservationId, loadReservation]);
+    loadReservation();
+  }, [loadReservation]);
 
   // 複数時限予約かどうかを判定
   const isMultiPeriodReservation = (r: Reservation | null): boolean => {
@@ -149,7 +133,6 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
         // 一部削除
         const periodsToDelete = Array.from(selectedPeriodsToDelete);
         await reservationsService.deletePartialPeriods(reservation.id, periodsToDelete);
-        console.log('✅ 一部削除成功');
         toast.success(`${periodsToDelete.length}時限を削除しました`);
 
         // 削除後に残りの時限があるかどうかを確認（簡易的判定）
@@ -171,7 +154,6 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
       } else {
         // 全部削除
         await reservationsService.deleteReservationWithKnown(reservation as Reservation);
-        console.log('✅ 予約削除成功');
         toast.success('予約を削除しました');
         
         // ローカルステートを即座に更新（キャッシュの問題を回避）
@@ -186,11 +168,6 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
       try { await refetch(); } catch {}
       
       onClose();
-      
-      // リロードせずに、コールバックで親コンポーネントに通知（差分更新）
-      if (onReservationUpdated) {
-        onReservationUpdated();
-      }
     } catch (error: any) {
       console.error('❌ 予約削除エラー:', error);
       const msg = (error && (error.message || error.code)) || '';
@@ -217,15 +194,11 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
         reservationName: editReservationName.trim()
       } as any;
       await reservationsService.updateReservation(String(reservation.id), updates);
-      // ローカル状態更新
+      // ローカル状態更新（台帳の表示にも反映する）
       setReservation({ ...reservation, ...updates });
+      updateReservation(String(reservation.id), updates);
       setIsEditing(false);
       toast.success('予約を更新しました');
-      
-      // リロードせずに、コールバックで親コンポーネントに通知（差分更新）
-      if (onReservationUpdated) {
-        onReservationUpdated();
-      }
     } catch (e) {
       console.error('予約更新エラー:', e);
       setError('予約の更新に失敗しました');
@@ -268,8 +241,6 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
       confirmDeleteBtnRef.current.focus();
     }
   }, [showDeleteConfirm]);
-
-  if (!isOpen) return null;
 
   return (
     <div className="reservation-modal-overlay">

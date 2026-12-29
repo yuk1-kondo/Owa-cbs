@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import { useParkingAccess } from '../../hooks/useParkingAccess';
 import { ParkingReservationsProvider } from '../../contexts/ParkingReservationsContext';
-import { ParkingSpot, parkingSettingsService, parkingSpotsService } from '../../firebase/parking';
+import { ParkingSpot, parkingSpotsService } from '../../firebase/parking';
 import { toDateStr } from '../../utils/dateRange';
-import { isParkingSessionUnlocked, unlockParkingSession } from '../../utils/parkingUnlock';
-import PasscodeModal from '../PasscodeModal';
+import { retryOnce } from '../../utils/retry';
 import SimpleLogin from '../SimpleLogin';
 import ParkingLedgerView from './ParkingLedgerView';
 import ParkingCreateModal from './ParkingCreateModal';
@@ -22,52 +21,28 @@ const shiftDateStr = (dateStr: string, offsetDays: number) => {
 };
 
 const ParkingAppInner: React.FC = () => {
-  const navigate = useNavigate();
   const { currentUser, isAdmin, loading: authLoading, authReady } = useAuth();
   const parking = useParkingAccess(currentUser?.uid, { isAdmin, authReady });
   const [selectedDate, setSelectedDate] = useState(() => toDateStr(new Date()));
   const [filterMine, setFilterMine] = useState(false);
   const [spots, setSpots] = useState<ParkingSpot[]>([]);
+  const [spotsLoaded, setSpotsLoaded] = useState(false);
   const [createRequest, setCreateRequest] = useState<{ spotId: string; period: string } | null>(null);
   const [selectedEventId, setSelectedEventId] = useState('');
-  const [accessPasscode, setAccessPasscode] = useState('');
-  const [passcodeLoading, setPasscodeLoading] = useState(true);
-  const [unlocked, setUnlocked] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
 
   useEffect(() => {
-    if (!currentUser) {
-      setPasscodeLoading(false);
-      return;
-    }
-    let mounted = true;
-    (async () => {
-      try {
-        setPasscodeLoading(true);
-        const code = await parkingSettingsService.getAccessPasscode();
-        if (!mounted) return;
-        setAccessPasscode(code);
-        setUnlocked(isParkingSessionUnlocked(code));
-      } catch {
-        if (mounted) {
-          setAccessPasscode('');
-          setUnlocked(false);
-        }
-      } finally {
-        if (mounted) setPasscodeLoading(false);
-      }
-    })();
+    let active = true;
+    retryOnce(() => parkingSpotsService.getAllSpots())
+      .then(
+        list => active && setSpots(list),
+        () => active && setSpots([])
+      )
+      .finally(() => active && setSpotsLoaded(true));
     return () => {
-      mounted = false;
+      active = false;
     };
-  }, [currentUser]);
-
-  useEffect(() => {
-    if (!unlocked) return;
-    parkingSpotsService
-      .getAllSpots()
-      .then(list => setSpots(Array.isArray(list) ? list : []))
-      .catch(() => setSpots([]));
-  }, [unlocked]);
+  }, []);
 
   const previewDateText = useMemo(() => {
     try {
@@ -82,90 +57,30 @@ const ParkingAppInner: React.FC = () => {
     }
   }, [selectedDate]);
 
-  const handleCellClick = useCallback((spotId: string, period: string) => {
-    if (!currentUser) return;
-    setCreateRequest({ spotId, period });
-  }, [currentUser]);
+  const canReserve = isAdmin || parking.canReserve;
 
-  const handleUnlockSuccess = useCallback(() => {
-    unlockParkingSession(accessPasscode);
-    setUnlocked(true);
-  }, [accessPasscode]);
+  const handleCellClick = useCallback(
+    (spotId: string, period: string) => {
+      // 認証の確認が終わるまでは、ログイン済みの人にログイン画面を出さない
+      if (authLoading) return;
+      if (!currentUser) {
+        // 未ログインでスロットを押したらログイン画面を出す（台帳の閲覧は全員可）
+        setShowLogin(true);
+        return;
+      }
+      if (!isAdmin && parking.loading) return;
+      if (!canReserve) {
+        toast.error('駐車場の予約権限がありません。管理者にお問い合わせください。');
+        return;
+      }
+      setCreateRequest({ spotId, period });
+    },
+    [authLoading, currentUser, isAdmin, canReserve, parking.loading]
+  );
 
   const handleShiftDate = useCallback((offset: number) => {
     setSelectedDate(prev => shiftDateStr(prev, offset));
   }, []);
-
-  if (authLoading || passcodeLoading) {
-    return (
-      <div className="main-app">
-        <AppHeader title="桜和高校駐車場予約" current="parking" />
-        <main className="main-content auth-gate">
-          <p className="auth-gate-message">読み込み中…</p>
-        </main>
-      </div>
-    );
-  }
-
-  if (!currentUser) {
-    return (
-      <div className="main-app">
-        <AppHeader title="桜和高校駐車場予約" current="parking" />
-        <main className="main-content auth-gate">
-          <SimpleLogin variant="page" onAuthStateChange={() => undefined} />
-        </main>
-        <AppFooter />
-      </div>
-    );
-  }
-
-  if (!accessPasscode) {
-    return (
-      <div className="main-app">
-        <AppHeader title="桜和高校駐車場予約" current="parking" />
-        <main className="main-content auth-gate">
-          <div className="auth-gate-card">
-            <h2>パスコードが未設定です</h2>
-            <p>管理者が入場用パスコードを設定するまで、駐車場予約は利用できません。</p>
-            {isAdmin && (
-              <p>
-                <Link to="/admin?section=parking" className="admin-settings-link">
-                  管理・設定でパスコードを設定
-                </Link>
-              </p>
-            )}
-          </div>
-        </main>
-        <AppFooter />
-      </div>
-    );
-  }
-
-  if (!unlocked) {
-    return (
-      <div className="main-app">
-        <AppHeader title="桜和高校駐車場予約" current="parking" />
-        <main className="main-content auth-gate">
-          <p className="auth-gate-message">駐車場予約を利用するには、パスコードの入力が必要です。</p>
-        </main>
-        <PasscodeModal
-          isOpen
-          onClose={() => navigate('/')}
-          onSuccess={handleUnlockSuccess}
-          correctPasscode={accessPasscode}
-          title="駐車場パスコード"
-          submitLabel="認証して入る"
-          description={
-            <>
-              駐車場予約を利用するには<br />
-              パスコードを入力してください。
-            </>
-          }
-        />
-        <AppFooter />
-      </div>
-    );
-  }
 
   return (
     <div className="main-app">
@@ -196,31 +111,48 @@ const ParkingAppInner: React.FC = () => {
                 onChange={e => setSelectedDate(e.target.value)}
                 aria-label="日付を選択"
               />
-              <label className="ledger-preview-filter">
-                <input
-                  type="checkbox"
-                  checked={filterMine}
-                  onChange={e => setFilterMine(e.target.checked)}
-                />
-                自分の予約のみ
-              </label>
+              {currentUser && (
+                <label className="ledger-preview-filter">
+                  <input
+                    type="checkbox"
+                    checked={filterMine}
+                    onChange={e => setFilterMine(e.target.checked)}
+                  />
+                  自分の予約のみ
+                </label>
+              )}
             </div>
           </div>
           <ParkingLedgerView
             date={selectedDate}
-            authReady={authReady}
+            spots={spots}
+            spotsLoaded={spotsLoaded}
             filterMine={filterMine}
-            showToolbar={false}
-            onDateChange={setSelectedDate}
             onCellClick={handleCellClick}
-            onReservationClick={id => setSelectedEventId(id)}
+            onReservationClick={setSelectedEventId}
           />
         </div>
       </main>
 
       <AppFooter />
 
-      {createRequest && (
+      {showLogin && !currentUser && (
+        <div className="modal-overlay" onClick={() => setShowLogin(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <SimpleLogin variant="embedded" onAuthStateChange={() => setShowLogin(false)} />
+            <button
+              type="button"
+              className="modal-close-btn"
+              aria-label="閉じる"
+              onClick={() => setShowLogin(false)}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
+      {createRequest && currentUser && (
         <ParkingCreateModal
           open
           date={selectedDate}

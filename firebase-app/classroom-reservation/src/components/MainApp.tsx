@@ -1,24 +1,59 @@
 // メインアプリケーションコンポーネント
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import SidePanel from './SidePanel';
-import ReservationModal from './ReservationModal';
-import ReservationSheet from './ReservationSheet';
+import '../styles/panels';
 import DailyLedgerView from './DailyLedgerView';
 import { AppHeader } from './layout/AppHeader';
 import { AppFooter } from './layout/AppFooter';
+import { LazyBoundary } from './LazyBoundary';
 import { useAuth } from '../hooks/useAuth';
 import './MainApp.css';
 import { ReservationDataProvider } from '../contexts/ReservationDataContext';
 import { MonthlyReservationsProvider, useMonthlyReservations } from '../contexts/MonthlyReservationsContext';
 import { toDateStr } from '../utils/dateRange';
+import { lazyWithReload } from '../utils/lazyWithReload';
+
+// 台帳の表示に不要な部品は初回の読み込みから外し、台帳が出たあとの空き時間に先読みする
+const loadSidePanel = () => import('./SidePanel');
+const loadReservationModal = () => import('./ReservationModal');
+const loadReservationSheet = () => import('./ReservationSheet');
+const SidePanel = lazyWithReload(loadSidePanel);
+const ReservationModal = lazyWithReload(loadReservationModal);
+const ReservationSheet = lazyWithReload(loadReservationSheet);
+
+const isNarrowScreen = () => window.innerWidth < 600;
+
+/** 台帳の表示が済んだら、開かれそうな部品を先読みする */
+const PanelPreloader: React.FC = () => {
+  const { loading } = useMonthlyReservations();
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (!loading) setStarted(true);
+  }, [loading]);
+  useEffect(() => {
+    if (!started) return;
+    const preload = () => {
+      const loaders: Array<() => Promise<unknown>> = [loadReservationModal, loadSidePanel];
+      if (isNarrowScreen()) loaders.push(loadReservationSheet);
+      // 失敗しても、実際に開くときに読み直す
+      loaders.forEach(load => load().catch(() => {}));
+    };
+    // Safari は requestIdleCallback 未対応
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(preload, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(preload, 500);
+    return () => clearTimeout(id);
+  }, [started]);
+  return null;
+};
 
 // 日付ナビゲーションボタン用の内部コンポーネント
 const DateNavigationButtons: React.FC<{
-  selectedDate: string;
   onShiftDate: (offset: number) => void;
   onJumpToToday: () => void;
-}> = ({ selectedDate, onShiftDate, onJumpToToday }) => {
+}> = ({ onShiftDate, onJumpToToday }) => {
   const { loading } = useMonthlyReservations();
   
   return (
@@ -59,23 +94,13 @@ export const MainApp: React.FC = () => {
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [showSidePanel, setShowSidePanel] = useState(false);
   const [showReservationModal, setShowReservationModal] = useState(false);
-  const [, setRefreshKey] = useState(0);
-  const [dailyTableDate, setDailyTableDate] = useState<string>(() => toDateStr(new Date()));
   const [showSheet, setShowSheet] = useState(false);
   const [filterMine, setFilterMine] = useState<boolean>(false);
   const [prefillRequest, setPrefillRequest] = useState<{ roomId: string; period: string; version: number } | null>(null);
 
-  // 日付クリック処理
-  const handleDateNavigate = useCallback((dateStr: string) => {
-    const normalized = dateStr;
-    setSelectedDate(normalized);
-    setDailyTableDate(normalized);
-  }, []);
-
   // イベントクリック処理
   const handleEventClick = useCallback((eventId: string) => {
     if (!eventId) return;
-    console.log('📅 イベントクリック:', eventId);
     setSelectedEventId(eventId);
     setShowReservationModal(true);
   }, []);
@@ -87,49 +112,34 @@ export const MainApp: React.FC = () => {
     setPrefillRequest(null);
   };
 
-  // 予約作成後の処理（リロードなしで差分更新）
-  const handleReservationCreated = () => {
-    // カレンダーを強制的に再読み込み（refreshKeyをインクリメント）
-    // ※ Contextが更新されるため、実際にはFirestoreから再取得せずにUIが更新される
-    setRefreshKey(prev => prev + 1);
-  };
-
-  const ensureTodayIfEmpty = useCallback(() => {
-    if (!selectedDate) {
-      const ds = toDateStr(new Date());
-      setSelectedDate(ds);
-      setDailyTableDate(ds);
-    }
-  }, [selectedDate]);
-
   const handleJumpToToday = useCallback(() => {
-    const today = toDateStr(new Date());
-    handleDateNavigate(today);
+    setSelectedDate(toDateStr(new Date()));
     setShowSheet(false);
-  }, [handleDateNavigate]);
+  }, []);
 
   const handleOpenReservationPanel = useCallback(() => {
     if (!currentUser) {
       toast.error('予約機能を利用するにはログインが必要です');
       return;
     }
-    ensureTodayIfEmpty();
-    if (typeof window !== 'undefined' && window.innerWidth < 600) {
+    setSelectedDate(prev => prev || toDateStr(new Date()));
+    if (isNarrowScreen()) {
       setShowSheet(true);
     } else {
       setShowSidePanel(true);
     }
-  }, [currentUser, ensureTodayIfEmpty]);
+  }, [currentUser]);
+
   const handleLedgerCellClick = useCallback((roomId: string, period: string, date: string) => {
     if (!roomId || !period) return;
-    handleDateNavigate(date);
+    setSelectedDate(date);
     setPrefillRequest({
       roomId,
       period,
       version: Date.now()
     });
     handleOpenReservationPanel();
-  }, [handleDateNavigate, handleOpenReservationPanel]);
+  }, [handleOpenReservationPanel]);
 
   const previewDateText = useMemo(() => {
     if (!selectedDate) return '';
@@ -149,9 +159,8 @@ export const MainApp: React.FC = () => {
   const handleShiftDate = useCallback((offset: number) => {
     const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
     base.setDate(base.getDate() + offset);
-    const newDate = toDateStr(base);
-    handleDateNavigate(newDate);
-  }, [selectedDate, handleDateNavigate]);
+    setSelectedDate(toDateStr(base));
+  }, [selectedDate]);
 
   return (
     <MonthlyReservationsProvider>
@@ -174,7 +183,6 @@ export const MainApp: React.FC = () => {
           <div className="ledger-preview-section">
             <div className="ledger-preview-header">
               <DateNavigationButtons
-                selectedDate={selectedDate}
                 onShiftDate={handleShiftDate}
                 onJumpToToday={handleJumpToToday}
               />
@@ -186,7 +194,7 @@ export const MainApp: React.FC = () => {
                   type="date"
                   className="ledger-preview-date-input"
                   value={selectedDate || ''}
-                  onChange={e => handleDateNavigate(e.target.value)}
+                  onChange={e => setSelectedDate(e.target.value)}
                   aria-label="日付を選択"
                 />
                 <label className="ledger-preview-filter">
@@ -210,9 +218,6 @@ export const MainApp: React.FC = () => {
             <DailyLedgerView
               date={selectedDate || toDateStr(new Date())}
               filterMine={filterMine}
-              onDateChange={handleDateNavigate}
-              showFilterMineToggle={false}
-              showToolbar={false}
               onCellClick={handleLedgerCellClick}
               onReservationClick={handleEventClick}
             />
@@ -221,17 +226,17 @@ export const MainApp: React.FC = () => {
           {showSidePanel && (
             <aside className="side-panel-section">
               <button className="mobile-close-panel only-mobile" onClick={handleCloseSidePanel} aria-label="パネルを閉じる">← カレンダーへ戻る</button>
-              <ReservationDataProvider date={selectedDate}>
-                <SidePanel
-                  selectedDate={selectedDate}
-                  selectedEventId={selectedEventId}
-                  onClose={handleCloseSidePanel}
-                  onReservationCreated={handleReservationCreated}
-                  prefilledRoomId={prefillRequest?.roomId}
-                  prefilledPeriod={prefillRequest?.period}
-                  prefillVersion={prefillRequest?.version}
-                />
-              </ReservationDataProvider>
+              <LazyBoundary>
+                <ReservationDataProvider date={selectedDate}>
+                  <SidePanel
+                    selectedDate={selectedDate}
+                    onClose={handleCloseSidePanel}
+                    prefilledRoomId={prefillRequest?.roomId}
+                    prefilledPeriod={prefillRequest?.period}
+                    prefillVersion={prefillRequest?.version}
+                  />
+                </ReservationDataProvider>
+              </LazyBoundary>
             </aside>
           )}
         </main>
@@ -239,23 +244,33 @@ export const MainApp: React.FC = () => {
         <AppFooter />
 
         {/* 予約詳細モーダル */}
-        <ReservationModal
-          isOpen={showReservationModal}
-          reservationId={selectedEventId}
-          onClose={() => {
-            setShowReservationModal(false);
-            setSelectedEventId('');
-          }}
-          onReservationUpdated={handleReservationCreated}
-        />
+        {showReservationModal && (
+          <LazyBoundary>
+            <ReservationModal
+              reservationId={selectedEventId}
+              onClose={() => {
+                setShowReservationModal(false);
+                setSelectedEventId('');
+              }}
+            />
+          </LazyBoundary>
+        )}
 
         {/* 予約シート（モバイル用） */}
-        <ReservationSheet
-          date={dailyTableDate}
-          open={showSheet}
-          onClose={()=>setShowSheet(false)}
-          onOpenSidePanel={()=>{ setShowSheet(false); setShowSidePanel(true); }}
-        />
+        {showSheet && (
+          <LazyBoundary>
+            <ReservationSheet
+              date={selectedDate}
+              onClose={() => setShowSheet(false)}
+              onOpenSidePanel={() => {
+                setShowSheet(false);
+                setShowSidePanel(true);
+              }}
+            />
+          </LazyBoundary>
+        )}
+
+        <PanelPreloader />
       </div>
     </MonthlyReservationsProvider>
   );

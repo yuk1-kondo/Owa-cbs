@@ -1,42 +1,35 @@
 import React, { useEffect, useRef } from 'react';
 import DailyReservationTable from './DailyReservationTable';
 import './ReservationSheet.css';
-import { MonthlyReservationsProvider } from '../contexts/MonthlyReservationsContext';
 import { ReservationDataProvider } from '../contexts/ReservationDataContext';
 
 interface ReservationSheetProps {
   date?: string;
-  open: boolean;
   onClose: () => void;
   onOpenSidePanel: () => void;
 }
 
-const ReservationSheet: React.FC<ReservationSheetProps> = ({ date, open, onClose, onOpenSidePanel }) => {
+const ReservationSheet: React.FC<ReservationSheetProps> = ({ date, onClose, onOpenSidePanel }) => {
   const sheetRef = useRef<HTMLDivElement | null>(null);
-  const previouslyFocused = useRef<HTMLElement | null>(null);
 
   // body スクロールロック & フォーカス管理
   useEffect(() => {
-    if (open) {
-      previouslyFocused.current = document.activeElement as HTMLElement;
-      document.body.classList.add('no-scroll');
-      // 初期フォーカス
-      setTimeout(() => {
-        sheetRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-      }, 0);
-    } else {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    document.body.classList.add('no-scroll');
+    // 初期フォーカス
+    const timer = setTimeout(() => {
+      sheetRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    }, 0);
+    return () => {
+      clearTimeout(timer);
       document.body.classList.remove('no-scroll');
       // フォーカス戻す
-      previouslyFocused.current?.focus?.();
-    }
-    return () => {
-      document.body.classList.remove('no-scroll');
+      previouslyFocused?.focus?.();
     };
-  }, [open]);
+  }, []);
 
   // ESC / タブトラップ
   useEffect(() => {
-    if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -60,9 +53,7 @@ const ReservationSheet: React.FC<ReservationSheetProps> = ({ date, open, onClose
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [onClose]);
 
   return (
     <div className="reservation-sheet-overlay" role="dialog" aria-modal="true" aria-labelledby="reservationSheetTitle">
@@ -74,11 +65,9 @@ const ReservationSheet: React.FC<ReservationSheetProps> = ({ date, open, onClose
         </div>
         <div className="sheet-content">
           {date && (
-            <MonthlyReservationsProvider>
-              <ReservationDataProvider date={date}>
-            <DailyReservationTable selectedDate={date} showWhenEmpty={true} />
-              </ReservationDataProvider>
-            </MonthlyReservationsProvider>
+            <ReservationDataProvider date={date}>
+              <DailyReservationTable selectedDate={date} showWhenEmpty />
+            </ReservationDataProvider>
           )}
         </div>
         <div className="sheet-footer">

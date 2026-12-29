@@ -8,6 +8,7 @@ import { Room } from '../firebase/firestore';
 import { useConflictDetection } from './useConflictDetection';
 import { displayLabel } from '../utils/periodLabel';
 import type { ReservationFormData } from '../types/forms';
+import { debug } from '../utils/debug';
 
 export type FormData = ReservationFormData;
 
@@ -334,4 +335,3 @@ export const useReservationForm = (
   };
 };
 
-const debug = (...args: any[]) => { if (process.env.NODE_ENV !== 'production') console.log(...args); };

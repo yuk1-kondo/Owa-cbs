@@ -84,11 +84,9 @@
 }
 
 /* モバイル専用ヘルパー (JS不要で簡易非表示制御) */
-.only-desktop { display: block; }
 .only-mobile { display: none; }
 
 @media (max-width: 599px) {
-  .only-desktop { display: none !important; }
   .only-mobile { display: block !important; }
 }
 

@@ -68,20 +68,6 @@ export const blockedPeriodsService = {
     await deleteDoc(doc(db, COLLECTION, id));
   },
 
-  async check(dateStr: string, roomId?: string, period?: string): Promise<BlockedPeriod | null> {
-    const all = await this.getAll();
-    for (const block of all) {
-      if (dateStr >= block.startDate && dateStr <= block.endDate) {
-        if (matchesRoom(block, roomId)) {
-          if (!block.periods || !period || block.periods.includes(period)) {
-            return block;
-          }
-        }
-      }
-    }
-    return null;
-  },
-
   async checkMultiple(dates: string[], roomId?: string, periods?: string[]): Promise<BlockedPeriod | null> {
     const all = await this.getAll();
     for (const dateStr of dates) {

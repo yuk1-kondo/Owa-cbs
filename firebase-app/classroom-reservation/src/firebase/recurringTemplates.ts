@@ -1,7 +1,8 @@
-import { collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp, getDoc, query, where } from 'firebase/firestore';
+import { collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { db } from './config';
 import { COLLECTIONS, DEFAULTS } from '../constants/collections';
-import { WeeklyTemplateExtended, TemplatePriority, TemplateCategory } from '../types/templates';
+import { WeeklyTemplateExtended } from '../types/templates';
+import { debug } from '../utils/debug';
 
 // 既存のWeeklyTemplate型を新しい型に更新（後方互換性を保つ）
 export type WeeklyTemplate = WeeklyTemplateExtended;
@@ -9,17 +10,17 @@ export type WeeklyTemplate = WeeklyTemplateExtended;
 // Firestore接続テスト関数
 export const testFirestoreConnection = async () => {
   try {
-    console.log('🔍 Firestore接続テスト開始...');
+    debug('🔍 Firestore接続テスト開始...');
     
     // システム設定の読み取りテスト
     const settingsRef = collection(db, 'system_settings');
     const settingsSnap = await getDocs(settingsRef);
-    console.log('✅ システム設定読み取り成功:', settingsSnap.size, '件');
+    debug('✅ システム設定読み取り成功:', settingsSnap.size, '件');
     
     // テンプレートコレクションの読み取りテスト
     const templateRef = collection(db, COLLECTIONS.RECURRING_TEMPLATES);
     const templateSnap = await getDocs(templateRef);
-    console.log('✅ テンプレート読み取り成功:', templateSnap.size, '件');
+    debug('✅ テンプレート読み取り成功:', templateSnap.size, '件');
     
     return true;
   } catch (error) {
@@ -111,70 +112,4 @@ export const recurringTemplatesService = {
   async remove(id: string): Promise<void> {
     await deleteDoc(doc(colRef, id));
   },
-
-  // 優先度別にテンプレートを取得（Firestoreクエリ使用）
-  async listByPriority(priority: TemplatePriority): Promise<WeeklyTemplate[]> {
-    const q = query(colRef, where('priority', '==', priority));
-    const snap = await getDocs(q);
-    return snap.docs.map((docSnap) => {
-      const data = docSnap.data();
-      return {
-        id: docSnap.id,
-        ...migrateTemplateData(data)
-      };
-    });
-  },
-
-  // カテゴリ別にテンプレートを取得（Firestoreクエリ使用）
-  async listByCategory(category: TemplateCategory): Promise<WeeklyTemplate[]> {
-    const q = query(colRef, where('category', '==', category));
-    const snap = await getDocs(q);
-    return snap.docs.map((docSnap) => {
-      const data = docSnap.data();
-      return {
-        id: docSnap.id,
-        ...migrateTemplateData(data)
-      };
-    });
-  },
-
-  // 有効なテンプレートのみを取得（Firestoreクエリ使用）
-  async listEnabled(): Promise<WeeklyTemplate[]> {
-    const q = query(colRef, where('enabled', '==', true));
-    const snap = await getDocs(q);
-    return snap.docs.map((docSnap) => {
-      const data = docSnap.data();
-      return {
-        id: docSnap.id,
-        ...migrateTemplateData(data)
-      };
-    });
-  },
-
-  // 特定の教室のテンプレートを取得（Firestoreクエリ使用）
-  async listByRoom(roomId: string): Promise<WeeklyTemplate[]> {
-    const q = query(colRef, where('roomId', '==', roomId));
-    const snap = await getDocs(q);
-    return snap.docs.map((docSnap) => {
-      const data = docSnap.data();
-      return {
-        id: docSnap.id,
-        ...migrateTemplateData(data)
-      };
-    });
-  },
-
-  // 特定の曜日のテンプレートを取得（クライアント側フィルタ - 配列フィールドのため）
-  // Note: weekday は配列フィールド（weekdays）になったため、Firestore の array-contains を使用
-  async listByWeekday(weekday: number): Promise<WeeklyTemplate[]> {
-    const q = query(colRef, where('weekdays', 'array-contains', weekday));
-    const snap = await getDocs(q);
-    return snap.docs.map((docSnap) => {
-      const data = docSnap.data();
-      return {
-        id: docSnap.id,
-        ...migrateTemplateData(data)
-      };
-    });
-  }
 };

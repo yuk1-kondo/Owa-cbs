@@ -10,14 +10,6 @@ export function displayLabel(period: string): string {
   return raw; // 想定外はそのまま
 }
 
-export function canonicalizeSinglePeriod(period: string, periodName?: string): string | undefined {
-  const raw = (periodName || period || '').toString().trim();
-  const base = raw.replace(/限$/,'');
-  if (period === 'lunch' || /lunch/i.test(base)) return '昼休み';
-  if (period === 'after' || /after/i.test(base)) return '放課後';
-  return (/^\d+$/.test(base) ? undefined : periodName);
-}
-
 export function formatPeriodDisplay(period: string, periodName?: string): string {
   // periodName に fallback 用の英語+限が含まれるケース(lunch限 等)を先に正規化
   if (periodName && /lunch限|after限/i.test(periodName)) {
@@ -54,14 +46,4 @@ export function formatPeriodDisplay(period: string, periodName?: string): string
     return out;
   }
   return displayLabel(raw);
-}
-
-// CSV等で使用する統一ラベル
-// 単一: そのまま displayLabel
-// 複数(カンマ/ハイフン): 範囲表示を formatPeriodDisplay で構築
-export function labelForCsv(period: string, periodName?: string): string {
-  if (period.includes(',') || period.includes('-')) {
-    return formatPeriodDisplay(period, periodName);
-  }
-  return displayLabel(period);
 }

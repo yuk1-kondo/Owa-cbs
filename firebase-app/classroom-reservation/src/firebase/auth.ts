@@ -11,6 +11,7 @@ import {
 import { auth } from './config';
 import { adminService } from './admin';
 import { userAccessService } from './userAccess';
+import { debug } from '../utils/debug';
 import { setPersistence, browserLocalPersistence } from 'firebase/auth';
 
 // 許可されたドメイン設定
@@ -62,7 +63,7 @@ export const authService = {
         throw new Error(DOMAIN_ERROR_MESSAGE);
       }
       
-      console.log('✅ Googleログイン成功:', user.email);
+      debug('✅ Googleログイン成功:', user.email);
       // UID とメールの紐付けを user_profiles に保存（管理者追加のための逆引きに使用）
       try { await adminService.upsertUserProfile(user.uid, user.email, user.displayName); } catch {}
 
@@ -89,14 +90,14 @@ export const authService = {
   // 管理者ログイン
   async signInAsAdmin(password: string): Promise<boolean> {
     if (password !== this.adminPassword) {
-      console.log('❌ 管理者ログイン失敗');
+      debug('❌ 管理者ログイン失敗');
       return false;
     }
     try {
       // 既に Firebase 認証済みでなければ匿名認証で request.auth を確保
       if (!auth.currentUser) {
         await signInAnonymously(auth);
-        console.log('ℹ️ 匿名認証で Firebase に接続 (管理者モード)');
+        debug('ℹ️ 匿名認証で Firebase に接続 (管理者モード)');
       }
       const base = auth.currentUser; // 匿名 or 既存ユーザー
       if (!base) {
@@ -113,7 +114,7 @@ export const authService = {
       };
       localStorage.setItem('adminUser', JSON.stringify(adminUser));
       try { localStorage.setItem(this.LAST_LOGIN_KEY, String(Date.now())); } catch {}
-      console.log('✅ 管理者ログイン成功 uid=', adminUser.uid);
+      debug('✅ 管理者ログイン成功 uid=', adminUser.uid);
       return true;
     } catch (e) {
       console.error('❌ 管理者ログイン処理エラー', e);
@@ -127,7 +128,7 @@ export const authService = {
       localStorage.removeItem('adminUser');
       localStorage.removeItem('lastLoginAt');
       await signOut(auth);
-      console.log('👋 ログアウト完了');
+      debug('👋 ログアウト完了');
     } catch (error) {
       console.error('サインアウトエラー:', error);
       throw error;
@@ -234,44 +235,6 @@ export const authService = {
     this.signOut();
   },
 
-  // 管理者権限チェック
-  isAdmin(): boolean {
-  const user = this.getCurrentUser();
-  // メールでの管理者指定を優先
-  if (user?.email && ADMIN_EMAILS.includes(user.email)) return true;
-  return user?.role === 'admin' || user?.isAdmin === true;
-  },
-
-  // Firestore ルール適合用: メールベースの管理者かどうか
-  isEmailAdmin(): boolean {
-    const user = this.getCurrentUser();
-    return !!(user?.email && ADMIN_EMAILS.includes(user.email));
-  },
-
-  // 教師権限チェック
-  isTeacher(): boolean {
-    const user = this.getCurrentUser();
-    return user?.role === 'teacher' || this.isAdmin();
-  },
-
-  // 予約の編集・削除権限チェック
-  canEditReservation(reservationCreatedBy?: string): boolean {
-    const user = this.getCurrentUser();
-    if (!user) return false;
-    if (this.isAdmin()) return true; // 管理者無条件
-    if (!reservationCreatedBy) return false;
-    return user.uid === reservationCreatedBy;
-  },
-
-  // 予約削除権限チェック
-  canDeleteReservation(reservationCreatedBy?: string): boolean {
-    if (this.isAdmin()) return true; // 最優先
-    const user = this.getCurrentUser();
-    if (!user) return false;
-    if (!reservationCreatedBy) return false;
-    return user.uid === reservationCreatedBy;
-  },
-
   // ドメイン制限チェック（ユーティリティ）
   isAllowedDomain(email: string): boolean {
     return email.endsWith(`@${ALLOWED_DOMAIN}`);
@@ -281,9 +244,4 @@ export const authService = {
   getAllowedDomain(): string {
     return ALLOWED_DOMAIN;
   },
-
-  // ドメイン制限のエラーメッセージ
-  getDomainErrorMessage(): string {
-    return DOMAIN_ERROR_MESSAGE;
-  }
 };

@@ -32,78 +32,6 @@
   100% { background-position: 0 0; }
 }
 
-.ledger-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-
-.ledger-toolbar--compact {
-  justify-content: flex-start;
-}
-
-.ledger-nav-buttons {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  border-radius: var(--radius-medium);
-  background: var(--color-surface);
-  border: 1px solid var(--color-outline);
-  box-shadow: none;
-}
-
-.ledger-nav-button {
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-small);
-  padding: 7px 12px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--color-on-surface-variant);
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.ledger-nav-button:hover {
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
-}
-
-.ledger-nav-button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(31, 104, 214, 0.3);
-}
-
-.ledger-nav-button:active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.ledger-date-picker,
-.ledger-filter-mine {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.88rem;
-}
-
-.ledger-date-picker input[type="date"] {
-  padding: 6px 12px;
-  border-radius: var(--radius-small);
-  border: 1px solid var(--color-outline);
-  background: #ffffff;
-  min-width: 150px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.ledger-date-picker input[type="date"]:focus {
-  outline: none;
-  border-color: #1f68d6;
-  box-shadow: 0 0 0 3px rgba(31, 104, 214, 0.18);
-}
-
 .ledger-table-wrapper {
   overflow-x: auto;
   overscroll-behavior-x: none;
@@ -435,37 +363,11 @@
   .ledger-reservation-list {
     gap: 2px;
   }
-  
-  /* ヘッダー部分もコンパクトに */
-  .ledger-toolbar {
-    gap: 8px;
-    margin-bottom: 0;
-    zoom: 0.98;
-  }
-  
-  .ledger-nav-button {
-    padding: 4px 8px;
-    font-size: 0.8rem;
-  }
-  
-  .ledger-date-picker,
-  .ledger-filter-mine {
-    font-size: 0.8rem;
-  }
-  
-  .ledger-date-picker input[type="date"] {
-    padding: 2px 6px;
-    min-width: 120px;
-    height: 28px;
-  }
 }
 
 /* 1400px以下でも横スクロールを許容し、教室名の折り返しを抑える */
 @media (max-width: 1400px) {
   .ledger-table-wrapper {
-    zoom: 0.94;
-  }
-  .ledger-toolbar {
     zoom: 0.94;
   }
 }

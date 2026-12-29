@@ -12,8 +12,9 @@ import { useMonthlyReservations } from '../contexts/MonthlyReservationsContext';
 import { dayRange, toDateStr } from '../utils/dateRange';
 import { Timestamp } from 'firebase/firestore';
 import './DailyReservationTable.css';
-import { formatPeriodDisplay, displayLabel } from '../utils/periodLabel'; // 追加
+import { formatPeriodDisplay, displayLabel } from '../utils/periodLabel';
 import { getPeriodOrderForDate } from '../utils/periods';
+import { expandPeriod } from '../utils/ledger';
 import { sortRoomsByLedgerOrder } from '../utils/ledgerRoomOrder';
 import { authService } from '../firebase/auth';
 import { useAuth } from '../hooks/useAuth';
@@ -34,6 +35,39 @@ interface RoomReservationStatus {
   isEmpty: boolean;
 }
 
+interface DayFilters {
+  roomId: string;
+  period: string;
+  mine: boolean;
+}
+
+/** 並び順用の値。昼休みは4限と5限の間、放課後は最後 */
+function periodOrderOf(period: string): number {
+  if (period === 'lunch') return 4.5;
+  if (period === 'after') return 999;
+  return parseInt(period, 10) || 0;
+}
+
+/** 絞り込みを適用し、時限順（同じ時限は教室名順）に並べた一覧と、教室ごとの一覧を作る */
+function buildDayView(list: Reservation[], rooms: Room[], filters: DayFilters) {
+  const currentUid = authService.getCurrentUser()?.uid;
+  const roomNames = new Map(rooms.map(room => [room.id, room.name]));
+  const sorted = list
+    .filter(
+      r =>
+        (filters.roomId === 'all' || r.roomId === filters.roomId) &&
+        (filters.period === 'all' || expandPeriod(r.period).includes(filters.period)) &&
+        (!filters.mine || (currentUid !== undefined && r.createdBy === currentUid))
+    )
+    .map(r => ({ ...r, roomName: roomNames.get(r.roomId) || '不明' }))
+    .sort((a, b) => periodOrderOf(a.period) - periodOrderOf(b.period) || a.roomName.localeCompare(b.roomName));
+  const statuses: RoomReservationStatus[] = rooms
+    .map(room => ({ room, reservations: sorted.filter(r => r.roomId === room.id), isEmpty: false }))
+    .filter(status => status.reservations.length > 0)
+    .sort((a, b) => a.room.name.localeCompare(b.room.name));
+  return { sorted, statuses };
+}
+
 export const DailyReservationTable: React.FC<DailyReservationTableProps> = ({
   selectedDate,
   showWhenEmpty = false,
@@ -45,7 +79,7 @@ export const DailyReservationTable: React.FC<DailyReservationTableProps> = ({
   const { rooms, reservations: reservationsFromCtx } = useReservationDataContext();
   const { reservations: monthlyReservations, refetch: refetchMonthly } = useMonthlyReservations();
   const [roomStatuses, setRoomStatuses] = useState<RoomReservationStatus[]>([]);
-  const [sortedReservations, setSortedReservations] = useState<any[]>([]);
+  const [sortedReservations, setSortedReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
   const [filterRoomId, setFilterRoomId] = useState<string>('all');
@@ -129,57 +163,9 @@ export const DailyReservationTable: React.FC<DailyReservationTableProps> = ({
     if (!selectedDate || rooms.length === 0) return;
     try {
       const list = await reservationsService.getDayReservations(new Date(selectedDate));
-      // mapWithOrder とフィルタは下のエフェクトと同等に適用
-      const mapWithOrder = (reservation: Reservation) => {
-        const room = rooms.find(r => r.id === reservation.roomId);
-        let periodOrder = 0;
-        if (reservation.period === 'lunch') {
-          periodOrder = 4.5;
-        } else if (reservation.period === 'after') {
-          periodOrder = 999;
-        } else {
-          periodOrder = parseInt(reservation.period) || 0;
-        }
-        return { ...reservation, roomName: room?.name || '不明', periodOrder } as any;
-      };
-      const combined0 = list.map(mapWithOrder);
-      const periodMatches = (reservationPeriod: string, target: string): boolean => {
-        if (target === 'all') return true;
-        const p = String(reservationPeriod || '');
-        const t = String(target);
-        if (p === t) return true;
-        if (p.includes(',')) {
-          const arr = p.split(',').map(s => s.trim()).filter(Boolean);
-          return arr.includes(t);
-        }
-        if (/^\d+\s*-\s*\d+$/.test(p)) {
-          const [a,b] = p.split('-').map(s=>parseInt(s.trim(),10));
-          const x = parseInt(t,10);
-          if (!Number.isNaN(a) && !Number.isNaN(b) && !Number.isNaN(x)) {
-            const min = Math.min(a,b); const max = Math.max(a,b);
-            return x >= min && x <= max;
-          }
-        }
-        return false;
-      };
-      const current = authService.getCurrentUser();
-      let combined = combined0.filter(r =>
-        (filterRoomId === 'all' || r.roomId === filterRoomId) &&
-        periodMatches(String(r.period), String(filterPeriod)) &&
-        (!filterMine || (current && r.createdBy === current.uid))
-      );
-      combined.sort((a,b)=>{
-        if (a.periodOrder !== b.periodOrder) return a.periodOrder - b.periodOrder;
-        return a.roomName.localeCompare(b.roomName);
-      });
-      const statuses: RoomReservationStatus[] = [];
-      rooms.forEach(room => {
-        const rs = combined.filter(res => res.roomId === room.id);
-        if (rs.length > 0) statuses.push({ room, reservations: rs as Reservation[], isEmpty: false });
-      });
-      statuses.sort((a,b)=>a.room.name.localeCompare(b.room.name));
+      const { sorted, statuses } = buildDayView(list, rooms, { roomId: filterRoomId, period: filterPeriod, mine: filterMine });
       setRoomStatuses(statuses);
-      setSortedReservations(combined);
+      setSortedReservations(sorted);
       // availableRows は次のエフェクトの再実行で再計算される
     } catch {}
   }, [selectedDate, rooms, filterRoomId, filterPeriod, filterMine]);
@@ -223,102 +209,12 @@ export const DailyReservationTable: React.FC<DailyReservationTableProps> = ({
           return;
         }
 
-        // 教室名付与と時限順のための補助を統一的に付与（予約＋ロック）
-        const mapWithOrder = (reservation: Reservation) => {
-          const room = rooms.find(r => r.id === reservation.roomId);
-          // 時限の並び順を数値化
-          let periodOrder = 0;
-          if (reservation.period === 'lunch') {
-            periodOrder = 4.5; // 4限と5限の間
-          } else if (reservation.period === 'after') {
-            periodOrder = 999; // 最後
-          } else {
-            periodOrder = parseInt(reservation.period) || 0;
-          }
-          return {
-            ...reservation,
-            roomName: room?.name || '不明',
-            periodOrder
-          } as any;
-        };
-
-        // 予約（本体）のみ
-        let combined = allReservations.map(mapWithOrder);
-
-        // 単一/複数/範囲(ハイフン)を考慮して時限一致判定
-        const periodMatches = (reservationPeriod: string, target: string): boolean => {
-          if (target === 'all') return true;
-          const p = String(reservationPeriod || '');
-          const t = String(target);
-          if (p === t) return true;
-          // カンマ区切り
-          if (p.includes(',')) {
-            const list = p.split(',').map(s => s.trim()).filter(Boolean);
-            return list.includes(t);
-          }
-          // ハイフン範囲 (例: 5-6)
-          if (/^\d+\s*-\s*\d+$/.test(p)) {
-            const [a, b] = p.split('-').map(s => parseInt(s.trim(), 10));
-            const x = parseInt(t, 10);
-            if (!Number.isNaN(a) && !Number.isNaN(b) && !Number.isNaN(x)) {
-              const min = Math.min(a, b);
-              const max = Math.max(a, b);
-              return x >= min && x <= max;
-            }
-          }
-          return false;
-        };
-
-        // 自分の予約のみ（reserved タブにのみ適用）
-        const current = authService.getCurrentUser();
-
-        // フィルター適用
-        combined = combined.filter(r =>
-          (filterRoomId === 'all' || r.roomId === filterRoomId) &&
-          periodMatches(String(r.period), String(filterPeriod)) &&
-          (!filterMine || (current && r.createdBy === current.uid))
-        );
-
-        // 時限順でソート
-        combined.sort((a, b) => {
-          if (a.periodOrder !== b.periodOrder) {
-            return a.periodOrder - b.periodOrder;
-          }
-          // 同じ時限の場合は教室名でソート
-          return a.roomName.localeCompare(b.roomName);
-        });
-
-        // 教室ごとの予約状況
-        const statuses: RoomReservationStatus[] = [];
-        rooms.forEach(room => {
-          const roomReservations = combined.filter(res => res.roomId === room.id);
-          if (roomReservations.length > 0) {
-            statuses.push({ room, reservations: roomReservations as Reservation[], isEmpty: false });
-          }
-        });
-
-        // 教室名でソート
-        statuses.sort((a, b) => a.room.name.localeCompare(b.room.name));
-
+        const { sorted, statuses } = buildDayView(allReservations, rooms, { roomId: filterRoomId, period: filterPeriod, mine: filterMine });
         setRoomStatuses(statuses);
-        // 時限順ソート済み（予約）の予約リストも保存
-        setSortedReservations(combined);
+        setSortedReservations(sorted);
 
         // 空き状況の計算（room × period ベース）
-        const expand = (raw: string): string[] => {
-          const p = String(raw || '');
-          if (p.includes(',')) return p.split(',').map(s => s.trim()).filter(Boolean);
-          if (/^\d+\s*-\s*\d+$/.test(p)) {
-            const [a,b] = p.split('-').map(s=>parseInt(s.trim(),10));
-            if (!Number.isNaN(a) && !Number.isNaN(b)) {
-              const min = Math.min(a,b); const max = Math.max(a,b);
-              const nums = [] as string[]; for (let x=min; x<=max; x++) nums.push(String(x));
-              return nums;
-            }
-          }
-          return [p];
-        };
-
+        const reservedKeys = new Set(sorted.flatMap(r => expandPeriod(r.period).map(p => `${r.roomId}|${p}`)));
         const free: Array<{roomId:string; roomName:string; period:string; periodName:string; start:Date; end:Date}> = [];
         const baseDateStr = toDateStr(new Date(selectedDate));
         const periodList = getPeriodOrderForDate(baseDateStr) as readonly string[];
@@ -329,8 +225,7 @@ export const DailyReservationTable: React.FC<DailyReservationTableProps> = ({
               // ただしフィルター時、available でも単一一致のみ対象
               continue;
             }
-            const reservedHere = combined.some(r => r.roomId === room.id && expand(r.period).includes(String(p)));
-            if (!reservedHere) {
+            if (!reservedKeys.has(`${room.id}|${p}`)) {
               const dt = createDateTimeFromPeriod(baseDateStr, String(p));
               const startD = dt?.start || new Date(`${selectedDate}T00:00:00`);
               const endD = dt?.end || new Date(`${selectedDate}T23:59:59`);
