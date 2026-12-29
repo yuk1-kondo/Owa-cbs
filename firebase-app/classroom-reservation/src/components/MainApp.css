@@ -122,15 +122,6 @@
   overflow: auto;
 }
 
-.calendar-section {
-  flex: 1;
-  padding: 20px;
-  /* 内部のFullCalendarや日別テーブルがはみ出す場合にスクロール可 */
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-}
-
 .ledger-preview-section {
   flex: 1;
   padding: 24px;
@@ -293,162 +284,9 @@
     padding: 8px 14px;
   }
 }
-.calendar-quick-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 20px;
-  padding: 16px 20px;
-  border-radius: var(--radius-medium);
-  background: var(--color-surface);
-  border: 1px solid var(--color-outline);
-  box-shadow: none;
-}
-
-.summary-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.summary-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px;
-  border-radius: var(--radius-medium);
-  border: 1px solid var(--color-outline-variant);
-  background: var(--color-surface);
-  box-shadow: none;
-  margin-bottom: 12px;
-}
-
-.summary-nav-button {
-  border: none;
-  background: transparent;
-  padding: 6px 14px;
-  border-radius: var(--radius-small);
-  font-weight: 600;
-  font-size: 0.88rem;
-  color: var(--color-on-surface-variant);
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.summary-nav-button:hover {
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
-}
-
-.summary-label {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-info);
-  background: var(--color-info-light);
-  padding: 4px 10px;
-  border-radius: var(--radius-small);
-}
-
-.summary-date {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 12px;
-  margin-top: 10px;
-}
-
-.summary-date-text {
-  font-size: 1.45rem;
-  font-weight: 600;
-  color: var(--color-brand-text);
-}
-
-.summary-date-code {
-  font-size: 0.9rem;
-  color: var(--color-on-surface-variant);
-  background: var(--color-primary-light);
-  border-radius: var(--radius-small);
-  padding: 4px 10px;
-  letter-spacing: 0.02em;
-}
-
-.summary-helper {
-  margin: 8px 0 0;
-  color: var(--color-on-surface-variant);
-  font-size: 0.9rem;
-}
-
-.summary-helper.muted {
-  opacity: 0.75;
-}
-
-.summary-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.summary-chip {
-  border-radius: var(--radius-small);
-  border: 1px solid var(--color-outline-variant);
-  background: var(--color-surface);
-  color: var(--color-on-surface);
-  padding: 10px 18px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-shadow: none;
-}
-
-.summary-chip:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  box-shadow: none;
-}
-
-.summary-chip.primary {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-  box-shadow: var(--elevation-1);
-}
-
-.summary-chip.primary:hover:not(:disabled) {
-  box-shadow: var(--elevation-2);
-}
-
-.summary-chip:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-  box-shadow: none;
-}
-
-@media (max-width: 1024px) {
-  .calendar-quick-summary {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 18px;
-  }
-
-  .summary-actions {
-    justify-content: flex-start;
-  }
-}
 
 /* 低解像度PC向け最適化 (1366x768, 1024x768) */
 @media (max-width: 1440px) and (max-height: 900px) {
-  .calendar-section {
-    padding: 16px;
-  }
 
   .ledger-preview-section {
     padding: 16px;
@@ -531,97 +369,6 @@
   color: inherit; /* テキストカラー継承 */
 }
 
-/* 未ログイン・パスコード未設定などの案内 */
-.auth-gate {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 16px;
-}
-
-.auth-gate-message {
-  margin: 0;
-  color: var(--color-on-surface-variant);
-  font-size: 0.95rem;
-}
-
-.auth-gate-card {
-  background: #ffffff;
-  border: 1px solid var(--color-outline);
-  border-radius: var(--radius-large);
-  box-shadow: var(--elevation-2);
-  max-width: 420px;
-  width: 100%;
-  padding: 28px 24px;
-  text-align: center;
-}
-
-.auth-gate-card h2 {
-  margin: 0 0 10px;
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: var(--color-header-text);
-}
-
-.auth-gate-card p {
-  margin: 0 0 12px;
-  color: var(--color-on-surface-variant);
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-.auth-gate-card p:last-child {
-  margin-bottom: 0;
-}
-
-.parking-access-notice {
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: var(--color-on-surface);
-  background: var(--color-info-light);
-  border: 1px solid var(--color-outline);
-  border-radius: var(--radius-medium);
-}
-
-.parking-access-notice__login {
-  margin-left: 10px;
-  padding: 4px 12px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--color-primary-dark);
-  background: #ffffff;
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-small);
-  cursor: pointer;
-}
-
-.parking-access-notice__login:hover {
-  background: var(--color-primary-light);
-}
-
-/* カレンダーコンテナの調整 */
-.calendar-section .calendar-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.calendar-section .fc {
-  flex: 1;
-  height: auto !important;
-}
-
-.daily-table-container {
-  margin-top: 20px;
-  /* レスポンシブ対応のため最小幅を設定 */
-  min-width: 0;
-  overflow-x: auto;
-}
-
 /* レスポンシブデザイン */
 @media (max-width: 1024px) {
   .side-panel-section {
@@ -635,10 +382,6 @@
   .main-header h1 {
     font-size: 1.4em;
   }
-  
-  .calendar-section {
-    padding: 14px;
-  }
 
   .ledger-preview-section {
     padding: 14px;
@@ -651,14 +394,6 @@
   }
   
   /* 高さ固定を撤回し、自動で必要な高さを確保（ページ全体スクロールに任せる） */
-  .calendar-section {
-    height: auto;
-    min-height: 320px;
-  }
-  
-  .daily-table-container {
-    margin-right: 0; /* モバイルでは右マージンを削除 */
-  }
   
   .side-panel-section {
     width: 100%;
@@ -728,10 +463,6 @@
     font-size: 1.3em;
   }
   
-  .calendar-section {
-    padding: 10px;
-  }
-  
   .toggle-panel-button {
     padding: 8px 12px;
     font-size: 0.8em;
@@ -770,7 +501,7 @@
 */
 /* 代替: ダークモードでもライト配色固定（ヘッダーもフラットのまま） */
 @media (prefers-color-scheme: dark) {
-  .main-app, .side-panel-section, .main-footer, .calendar-section .fc { 
+  .main-app, .side-panel-section, .main-footer { 
     background: var(--color-background) !important; 
     color: var(--color-on-surface) !important; 
   }
@@ -781,44 +512,3 @@
     box-shadow: none !important;
   }
 }
-
-.open-reserve-panel-btn {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border: none;
-  padding: 10px 16px;
-  border-radius: var(--radius-medium);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.open-reserve-panel-btn:active {
-  opacity: 0.85;
-}
-
-.open-reserve-panel-wrapper {
-  margin-top: 12px;
-  text-align: center;
-}
-
-/* プレビュー限定: モバイル用FAB */
-.fab {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border: none;
-  box-shadow: var(--elevation-3);
-  z-index: 1300; /* カレンダー/サイドパネルより前面（モーダルよりは下） */
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 56px;
-  text-align: center;
-  cursor: pointer;
-}
-.fab:active { opacity: 0.9; }

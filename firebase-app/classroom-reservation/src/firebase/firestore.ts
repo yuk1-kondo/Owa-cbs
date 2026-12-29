@@ -10,16 +10,16 @@ import {
   where, 
   orderBy, 
   Timestamp,
-  writeBatch, // 追加
+  writeBatch,
   runTransaction,
   QueryDocumentSnapshot,
   DocumentData,
-  Transaction
+  Transaction,
+  getDocsFromServer
 } from 'firebase/firestore';
-import { getDocsFromServer } from 'firebase/firestore';
 import { db } from './config';
 import { formatPeriodDisplay, displayLabel } from '../utils/periodLabel';
-import { PERIOD_ORDER as PERIOD_ORDER_CONST, periodTimeMap as PERIOD_TIME_MAP, createDateTimeFromPeriod as createDTFromPeriod } from '../utils/periods';
+import { createDateTimeFromPeriod as createDTFromPeriod } from '../utils/periods';
 import { makeSlotId } from '../utils/slot';
 import { toDateStr } from '../utils/dateRange';
 
@@ -88,31 +88,6 @@ async function updateMonthOverviewInTx(tx: Transaction, dateStr: string, delta: 
   } catch {}
 }
 
-// 月サマリー取得サービス
-export const monthOverviewService = {
-  async getMonth(monthId: string): Promise<Record<string, number>> {
-    try {
-      const ref = doc(db, MONTH_OVERVIEW_COLLECTION, monthId);
-      const s = await getDoc(ref);
-      if (!s.exists()) return {};
-      return ((s.data() as any).days || {}) as Record<string, number>;
-    } catch {
-      return {};
-    }
-  },
-  async getRange(start: Date, end: Date): Promise<Record<string, number>> {
-    const result: Record<string, number> = {};
-    const startMonth = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}`;
-    const endMonth = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}`;
-    const months = new Set<string>([startMonth, endMonth]);
-    for (const m of Array.from(months)) {
-      const days = await this.getMonth(m);
-      Object.assign(result, days);
-    }
-    return result;
-  }
-};
-
 // periodName 正規化（取得/追加両方で利用）
 function normalizePeriodName(period: string, periodName: string): string {
   if (!period) return periodName;
@@ -127,56 +102,47 @@ function normalizePeriodName(period: string, periodName: string): string {
   return periodName;
 }
 
-// CSV 用エスケープ（カンマ/改行/ダブルクォートを含む場合に二重引用）
-function escapeCsv(value: any): string {
-  const s = (value ?? '').toString();
-  if (/[",\n]/.test(s)) {
-    return '"' + s.replace(/"/g, '""') + '"';
-  }
-  return s;
+// 依頼により「大演習室5」「大演習室6」は一覧から除外（全UIで非表示）
+const EXCLUDED_ROOM_NAMES = new Set<string>(['大演習室5', '大演習室6', '大演習室５', '大演習室６']);
+
+// セッション内メモリキャッシュと同一リクエストの重複排除
+let roomsCache: Room[] | null = null;
+let roomsInflight: Promise<Room[]> | null = null;
+
+async function fetchRooms(): Promise<Room[]> {
+  const snap = await getDocs(collection(db, ROOMS_COLLECTION));
+  // data() に id が含まれると docSnap.id が上書きされ、予約の roomId（ドキュメントID）とずれるため id は最後に置く
+  return snap.docs
+    .map(d => ({ ...d.data(), id: d.id } as Room))
+    .filter(r => !EXCLUDED_ROOM_NAMES.has(String(r.name)));
 }
 
 // 教室関連の操作
 export const roomsService = {
-  // 全教室を取得
+  // 全教室を取得（理科専用の絞り込みは呼び出し側で行う）
   async getAllRooms(): Promise<Room[]> {
+    if (roomsCache) return roomsCache;
+    if (roomsInflight) return roomsInflight;
+
+    const request = fetchRooms();
+    roomsInflight = request;
     try {
-      // セッション内メモリキャッシュと同一リクエストの重複排除
-      if ((roomsService as any)._cache && Array.isArray((roomsService as any)._cache)) {
-        return (roomsService as any)._cache as Room[];
-      }
-      if ((roomsService as any)._inflight) {
-        return await (roomsService as any)._inflight;
-      }
-
-      const inflight: Promise<Room[]> = (async () => {
-        const querySnapshot = await getDocs(collection(db, ROOMS_COLLECTION));
-        // data() に id が含まれると docSnap.id が上書きされ、予約の roomId（ドキュメントID）とずれて in クエリが 0 件になる
-        const rooms = querySnapshot.docs.map((docSnap: QueryDocumentSnapshot<DocumentData>) => ({
-          ...docSnap.data(),
-          id: docSnap.id
-        } as Room));
-        // 依頼により「大演習室5」「大演習室6」は一覧から除外（全UIで非表示）
-        const EXCLUDED_NAMES = new Set<string>(['大演習室5','大演習室6','大演習室５','大演習室６']);
-        const filtered = rooms.filter(r => !EXCLUDED_NAMES.has(String(r.name)));
-        (roomsService as any)._cache = filtered;
-        return filtered;
-      })().finally(() => {
-        (roomsService as any)._inflight = null;
-      });
-
-      (roomsService as any)._inflight = inflight;
-      return await inflight;
+      const rooms = await request;
+      // 取得中にキャッシュが破棄されていたら、古い結果を書き戻さない
+      if (roomsInflight === request) roomsCache = rooms;
+      return rooms;
     } catch (error) {
       console.error('教室データ取得エラー:', error);
       throw error;
+    } finally {
+      if (roomsInflight === request) roomsInflight = null;
     }
   },
 
   /** ログイン切替などで教室キャッシュを破棄（理科グループ表示の取り違え防止） */
   clearRoomsCache(): void {
-    (roomsService as any)._cache = null;
-    (roomsService as any)._inflight = null;
+    roomsCache = null;
+    roomsInflight = null;
   },
 
   // 教室を追加
@@ -194,253 +160,74 @@ export const roomsService = {
   }
 };
 
+export interface ReservationFetchOptions {
+  noCache?: boolean;
+  fromServer?: boolean;
+}
+
+const RANGE_CACHE_TTL_MS = 30 * 1000;
+const rangeCache = new Map<string, { at: number; data: Reservation[] }>();
+const rangeInflight = new Map<string, Promise<Reservation[]>>();
+let rangeGeneration = 0;
+
+/** 予約を変更したら期間キャッシュを捨てる（別の日へ移動して戻ったときに変更前の一覧を出さないため） */
+function invalidateRangeCache(): void {
+  rangeGeneration += 1;
+  rangeCache.clear();
+  rangeInflight.clear();
+}
+
+function toReservation(docSnap: QueryDocumentSnapshot<DocumentData>): Reservation {
+  const data = docSnap.data() as Reservation;
+  return {
+    ...data,
+    id: docSnap.id,
+    createdBy: data.createdBy || undefined,
+    periodName: normalizePeriodName(data.period, data.periodName)
+  };
+}
+
+async function fetchReservations(startDate: Date, endDate: Date, fromServer?: boolean): Promise<Reservation[]> {
+  const q = query(
+    collection(db, RESERVATIONS_COLLECTION),
+    where('startTime', '>=', Timestamp.fromDate(startDate)),
+    where('startTime', '<=', Timestamp.fromDate(endDate)),
+    orderBy('startTime', 'asc')
+  );
+  const snap = fromServer ? await getDocsFromServer(q) : await getDocs(q);
+  return snap.docs.map(toReservation);
+}
+
 // 予約関連の操作
 export const reservationsService = {
-  // 内部ユーティリティ: 日付文字列 (YYYY-MM-DD)
-  _dateStr(ts: Timestamp): string {
-    const d = ts.toDate();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  },
   // 内部ユーティリティ: period フィールドを配列化
   _periods(period: string): string[] {
     if (!period) return [];
     return period.includes(',') ? period.split(',').map(p => p.trim()).filter(Boolean) : [period];
   },
-  // 期間内の予約を取得（Firestore ルールは認証済み read と整合。roomId in は廃止）
-  async getReservations(startDate: Date, endDate: Date, opts?: { noCache?: boolean; fromServer?: boolean }): Promise<Reservation[]> {
+  // 期間内の予約を取得（30秒キャッシュ＋同時発火の重複排除）
+  async getReservations(startDate: Date, endDate: Date, opts?: ReservationFetchOptions): Promise<Reservation[]> {
+    const key = `${startDate.getTime()}|${endDate.getTime()}`;
+    if (!opts?.noCache) {
+      const cached = rangeCache.get(key);
+      if (cached && Date.now() - cached.at < RANGE_CACHE_TTL_MS) return cached.data;
+      const pending = rangeInflight.get(key);
+      if (pending) return pending;
+    }
+
+    const generation = rangeGeneration;
+    const request = fetchReservations(startDate, endDate, opts?.fromServer);
+    if (!opts?.noCache) rangeInflight.set(key, request);
     try {
-      // セッション内 短TTLキャッシュ + 同時発火重複排除
-      const sMs = Number(startDate?.getTime?.() || 0);
-      const eMs = Number(endDate?.getTime?.() || 0);
-      const key = `${sMs}|${eMs}`;
-      const ttlMs = 30 * 1000; // 30秒
-      const g: any = reservationsService as any;
-      if (!g._rangeCache) g._rangeCache = new Map<string, { at: number; data: Reservation[] }>();
-      if (!g._inflight) g._inflight = new Map<string, Promise<Reservation[]>>();
-      if (!opts?.noCache) {
-        const cached = g._rangeCache.get(key);
-        const now = Date.now();
-        if (cached && (now - cached.at) < ttlMs) {
-          return cached.data as Reservation[];
-        }
-        const pending = g._inflight.get(key);
-        if (pending) {
-          return await pending;
-        }
-      }
-
-      const inflight: Promise<Reservation[]> = (async () => {
-        console.log('🔥 Firestore query:', {
-          collection: RESERVATIONS_COLLECTION,
-          startTime_gte: startDate.toISOString(),
-          startTime_lte: endDate.toISOString()
-        });
-        const startTs = Timestamp.fromDate(startDate);
-        const endTs = Timestamp.fromDate(endDate);
-        const q = query(
-          collection(db, RESERVATIONS_COLLECTION),
-          where('startTime', '>=', startTs),
-          where('startTime', '<=', endTs),
-          orderBy('startTime', 'asc')
-        );
-        const runQuery = async () =>
-          opts?.fromServer ? await getDocsFromServer(q as any) : await getDocs(q);
-        const querySnapshot = await runQuery();
-        const list = querySnapshot.docs.map((docSnap) => {
-          const data = docSnap.data() as Reservation;
-          return {
-            ...data,
-            id: docSnap.id,
-            createdBy: data.createdBy || undefined,
-            periodName: normalizePeriodName(data.period, data.periodName)
-          } as Reservation;
-        });
-        console.log(`✅ Firestore returned ${list.length} docs for ${startDate.toISOString().slice(0, 10)} ~ ${endDate.toISOString().slice(0, 10)}`);
-        g._rangeCache.set(key, { at: Date.now(), data: list });
-        return list;
-      })().finally(() => {
-        try {
-          (reservationsService as any)._inflight.delete(key);
-        } catch {}
-      });
-
-      if (!opts?.noCache) {
-        g._inflight.set(key, inflight);
-      }
-      return await inflight;
+      const list = await request;
+      // 取得中に予約が変更されていたら、古い結果をキャッシュに残さない
+      if (generation === rangeGeneration) rangeCache.set(key, { at: Date.now(), data: list });
+      return list;
     } catch (error) {
       console.error('予約データ取得エラー:', error);
       throw error;
-    }
-  },
-
-  // 予約を移動（旧スロット解放 → 新スロット確保 → 本体更新 を同一トランザクションで実施）
-  async moveReservation(
-    reservationId: string,
-    newRoomId: string,
-    newRoomName: string,
-    newPeriod: string
-  ): Promise<void> {
-    try {
-      await runTransaction(db, async (tx: Transaction) => {
-        const resRef = doc(db, RESERVATIONS_COLLECTION, reservationId);
-        const resSnap = await tx.get(resRef);
-        if (!resSnap.exists()) {
-          throw new Error('予約が見つかりません');
-        }
-        const data = resSnap.data() as Reservation;
-        const dateStr = toDateStr((data.startTime as Timestamp).toDate());
-        const oldPeriods = this._periods(data.period);
-        const newPeriods = this._periods(newPeriod);
-
-        // 新スロットの空きを確認（テンプレートロックや孤立スロットは上書き/掃除）
-        for (const p of newPeriods) {
-          const slotId = makeSlotId(newRoomId, dateStr, p);
-          const slotRef = doc(db, RESERVATION_SLOTS_COLLECTION, slotId);
-          const slotSnap = await tx.get(slotRef);
-          if (slotSnap.exists()) {
-            const slotData = slotSnap.data() as ReservationSlot;
-            if (slotData.type === 'template-lock') {
-              // ロックは上書きして確保
-              tx.delete(slotRef);
-            } else if (!slotData.reservationId) {
-              // 孤立スロットは掃除
-              tx.delete(slotRef);
-            } else {
-              // 参照先予約の存在確認（存在しなければ掃除）
-              const ref = doc(db, RESERVATIONS_COLLECTION, String(slotData.reservationId));
-              const snap = await tx.get(ref);
-              if (!snap.exists()) {
-                tx.delete(slotRef);
-              } else {
-                throw new Error('同じ教室・時限の予約が既に存在します');
-              }
-            }
-          }
-        }
-
-        // 旧スロット開放
-        for (const p of oldPeriods) {
-          const oldSlotId = makeSlotId(data.roomId, dateStr, p);
-          const oldSlotRef = doc(db, RESERVATION_SLOTS_COLLECTION, oldSlotId);
-          tx.delete(oldSlotRef);
-        }
-
-        // 新しい開始/終了時刻と periodName を算出
-        let startTime: Timestamp = data.startTime;
-        let endTime: Timestamp = data.endTime;
-        let periodName: string = data.periodName;
-        if (newPeriods.length === 1) {
-          const dt = createDTFromPeriod(dateStr, newPeriods[0]);
-          if (!dt) throw new Error('新しい時限の時間計算に失敗しました');
-          startTime = Timestamp.fromDate(dt.start);
-          endTime = Timestamp.fromDate(dt.end);
-          periodName = displayLabel(newPeriods[0]);
-        } else if (newPeriods.length > 1) {
-          const startP = newPeriods[0];
-          const endP = newPeriods[newPeriods.length - 1];
-          const dtStart = createDTFromPeriod(dateStr, startP);
-          const dtEnd = createDTFromPeriod(dateStr, endP);
-          if (!dtStart || !dtEnd) throw new Error('新しい時限範囲の時間計算に失敗しました');
-          startTime = Timestamp.fromDate(dtStart.start);
-          endTime = Timestamp.fromDate(dtEnd.end);
-          periodName = formatPeriodDisplay(newPeriod);
-        }
-
-        // 本体更新
-        tx.update(resRef, {
-          roomId: newRoomId,
-          roomName: newRoomName,
-          period: newPeriod,
-          periodName,
-          startTime,
-          endTime,
-          updatedAt: Timestamp.now()
-        });
-
-        // 新スロット確保
-        for (const p of newPeriods) {
-          const newSlotId = makeSlotId(newRoomId, dateStr, p);
-          const newSlotRef = doc(db, RESERVATION_SLOTS_COLLECTION, newSlotId);
-          tx.set(newSlotRef, {
-            roomId: newRoomId,
-            date: dateStr,
-            period: p,
-            reservationId: reservationId,
-            createdBy: data.createdBy || null,
-            createdAt: Timestamp.now()
-          });
-        }
-      });
-    } catch (error) {
-      console.error('予約移動エラー:', error);
-      throw error;
-    }
-  },
-
-  // 期間内の予約をCSV文字列としてエクスポート
-  async exportReservationsCsv(rangeStart: string, rangeEnd: string, opts?: { roomId?: string; includeId?: boolean; includeCreatedAt?: boolean; includeCreatedByUid?: boolean }): Promise<string> {
-    // ヘッダー基本: 日付,教室,タイトル,予約者,時限,時刻(開始-終了)
-    const header = ['date','room','title','reservedBy','period','timeRange'];
-    if (opts?.includeId) header.push('reservationId');
-    if (opts?.includeCreatedAt) header.push('createdAt');
-    if (opts?.includeCreatedByUid) header.push('createdBy');
-    const start = new Date(rangeStart); start.setHours(0,0,0,0);
-    const end = new Date(rangeEnd); end.setHours(23,59,59,999);
-    const list = opts?.roomId
-      ? await this.getRoomReservations(String(opts.roomId), start, end)
-      : await this.getReservations(start, end);
-    const lines: string[] = [header.join(',')];
-    for (const r of list) {
-      const d = (r.startTime as Timestamp).toDate();
-      const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-      const startD = (r.startTime as Timestamp).toDate();
-      const endD = (r.endTime as Timestamp).toDate();
-      const timeRange = `${startD.getHours().toString().padStart(2,'0')}:${startD.getMinutes().toString().padStart(2,'0')}-${endD.getHours().toString().padStart(2,'0')}:${endD.getMinutes().toString().padStart(2,'0')}`;
-      const periodDisp = normalizePeriodName(r.period, r.periodName);
-      const cells = [
-        dateStr,
-        escapeCsv(r.roomName),
-        escapeCsv(r.title || ''),
-        escapeCsv(r.reservationName || r.createdBy || ''),
-        escapeCsv(periodDisp),
-        timeRange
-      ];
-      if (opts?.includeId) cells.push(escapeCsv(r.id || ''));
-      if (opts?.includeCreatedAt) cells.push((r.createdAt instanceof Timestamp ? r.createdAt.toDate() : new Date()).toISOString());
-      if (opts?.includeCreatedByUid) cells.push(escapeCsv(r.createdBy || ''));
-      lines.push(cells.join(','));
-    }
-    return lines.join('\n');
-  },
-
-  // 特定教室の予約を取得
-  async getRoomReservations(roomId: string, startDate: Date, endDate: Date): Promise<Reservation[]> {
-    try {
-      const q = query(
-        collection(db, RESERVATIONS_COLLECTION),
-        where('roomId', '==', roomId),
-        where('startTime', '>=', Timestamp.fromDate(startDate)),
-        where('startTime', '<=', Timestamp.fromDate(endDate)),
-        orderBy('startTime', 'asc')
-      );
-      
-  const querySnapshot = await getDocs(q);
-  return querySnapshot.docs.map((docSnap: QueryDocumentSnapshot<DocumentData>) => {
-        const data = docSnap.data() as Reservation;
-        return {
-          ...data,
-          id: docSnap.id,
-          createdBy: data.createdBy || undefined,
-          periodName: normalizePeriodName(data.period, data.periodName)
-        };
-      });
-    } catch (error) {
-      console.error('教室予約データ取得エラー:', error);
-      throw error;
+    } finally {
+      if (rangeInflight.get(key) === request) rangeInflight.delete(key);
     }
   },
 
@@ -468,7 +255,6 @@ export const reservationsService = {
             const slotData = slotSnap.data() as ReservationSlot;
             // テンプレートロック（type: "template-lock"）は無視して上書き
             if (slotData.type === 'template-lock') {
-              console.log(`🔓 テンプレートロックを上書き: ${slotId}`);
               tx.delete(slotRef);
               continue;
             }
@@ -518,25 +304,11 @@ export const reservationsService = {
         await updateMonthOverviewInTx(tx, dateStr, +1);
       });
 
+      invalidateRangeCache();
       return newResRef.id;
     } catch (error) {
       console.error('予約追加エラー:', error);
       throw error;
-    }
-  },
-
-  // 指定日付のスロット（予約またはロック）を取得
-  async getSlotsForDate(dateStr: string): Promise<ReservationSlot[]> {
-    try {
-      const q = query(
-        collection(db, RESERVATION_SLOTS_COLLECTION),
-        where('date', '==', dateStr)
-      );
-  const snap = await getDocs(q);
-  return snap.docs.map((d: QueryDocumentSnapshot<DocumentData>) => d.data() as ReservationSlot);
-    } catch (error) {
-      console.error('スロット取得エラー:', error);
-      return [];
     }
   },
 
@@ -547,6 +319,7 @@ export const reservationsService = {
         ...updates,
         updatedAt: Timestamp.now()
       });
+      invalidateRangeCache();
     } catch (error) {
       console.error('予約更新エラー:', error);
       throw error;
@@ -583,6 +356,7 @@ export const reservationsService = {
     for (let i = 0; i < 3; i++) {
       try {
         await attempt();
+        invalidateRangeCache();
         return;
       } catch (error: any) {
         lastErr = error;
@@ -620,6 +394,7 @@ export const reservationsService = {
         tx.delete(slotRef);
       }
     });
+    invalidateRangeCache();
   },
 
   // 複数時限予約の一部削除
@@ -702,6 +477,7 @@ export const reservationsService = {
     for (let i = 0; i < 3; i++) {
       try {
         await attempt();
+        invalidateRangeCache();
         return;
       } catch (error: any) {
         lastErr = error;
@@ -721,16 +497,7 @@ export const reservationsService = {
   async getReservationById(reservationId: string): Promise<Reservation | null> {
     try {
       const docSnap = await getDoc(doc(db, RESERVATIONS_COLLECTION, reservationId));
-      if (docSnap.exists()) {
-        const data = docSnap.data() as Reservation;
-        return {
-          ...data,
-          id: docSnap.id,
-          createdBy: data.createdBy || undefined,
-          periodName: normalizePeriodName(data.period, data.periodName)
-        };
-      }
-      return null;
+      return docSnap.exists() ? toReservation(docSnap) : null;
     } catch (error) {
       console.error('予約取得エラー:', error);
       throw error;
@@ -800,6 +567,7 @@ export const reservationsService = {
         }
       }
       if (ops > 0) await batch.commit();
+      invalidateRangeCache();
       return deleted;
     } catch (error) {
       console.error('期間削除エラー:', error);
@@ -808,12 +576,5 @@ export const reservationsService = {
   }
 };
 
-// 時限から日時を作成するヘルパー関数
-export function createDateTimeFromPeriod(dateStr: string, period: string) {
-  return createDTFromPeriod(dateStr, period);
-}
-
-// 順序・型を utils/periods から再エクスポート（後方互換）
-export const periodTimeMap = PERIOD_TIME_MAP;
-export const PERIOD_ORDER = PERIOD_ORDER_CONST;
-export type PeriodKey = typeof PERIOD_ORDER_CONST[number];
+// 後方互換の再エクスポート（実体は utils/periods）
+export { PERIOD_ORDER, createDateTimeFromPeriod } from '../utils/periods';

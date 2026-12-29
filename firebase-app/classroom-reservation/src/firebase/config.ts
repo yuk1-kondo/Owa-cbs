@@ -83,6 +83,4 @@ export const db = dbInstance;
 
 export const auth = getAuth(app);
 
-export const storageBucketName = firebaseConfig.storageBucket;
-
 export default app;

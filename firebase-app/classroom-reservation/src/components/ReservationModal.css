@@ -40,7 +40,6 @@
   }
 }
 
-
 .reservation-modal-header {
   display: flex;
   justify-content: center;
@@ -124,7 +123,6 @@
   justify-content: space-between;
   animation: fadeIn 0.18s ease;
 }
-.confirm-text { color: #c62828; font-weight: 600; font-size: 13px; }
 .inline-buttons { display: flex; gap: 8px; }
 .confirm-delete-btn {
   background: var(--color-error);
@@ -492,12 +490,3 @@
 .confirm-text-strong { color: #c62828; font-weight: 700; font-size: 14px; }
 .confirm-sub { color: #b71c1c; font-size: 11px; font-weight: 500; }
 .inline-buttons { display: flex; gap: 8px; align-items: center; }
-
-.label-fix-badge {
-  font-size: 0.7em;
-  margin-left: 8px;
-  color: #fff;
-  background: #1976d2;
-  padding: 2px 6px;
-  border-radius: 4px;
-}

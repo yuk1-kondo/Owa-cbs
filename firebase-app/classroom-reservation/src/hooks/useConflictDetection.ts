@@ -3,8 +3,8 @@ import { useState, useCallback, useRef } from 'react';
 import { reservationsService } from '../firebase/firestore';
 import { dayRange } from '../utils/dateRange';
 import { displayLabel } from '../utils/periodLabel';
+import { debug } from '../utils/debug';
 
-const debug = (...args: any[]) => { if (process.env.NODE_ENV !== 'production') console.log(...args); };
 
 export interface ConflictCheckState {
   hasConflict: boolean;

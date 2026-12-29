@@ -1,127 +1,79 @@
-// 台帳ビュー用のユーティリティ関数
-
-import { Reservation, Room } from '../firebase/firestore';
-import { authService } from '../firebase/auth';
+// 台帳（教室・駐車場）の表示用ユーティリティ
+import type { Reservation } from '../firebase/firestore';
 import { toDateStr } from './dateRange';
-import { ROOM_DISPLAY_ORDER, ROOM_CATEGORIES, ROOM_CATEGORY_CLASSES } from '../constants/rooms';
-import type { LedgerCellReservation } from '../types/ledger';
 
-/**
- * 日付文字列を正規化
- */
-export function normalizeDateInput(dateStr: string): string {
-  if (!dateStr) {
-    const today = new Date();
-    return toDateStr(today);
-  }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    return dateStr;
-  }
-  try {
-    return toDateStr(new Date(dateStr));
-  } catch {
-    return dateStr.slice(0, 10);
-  }
+export interface LedgerCellReservation {
+  id: string;
+  title: string;
+  reservationName: string;
 }
 
-/**
- * 時限文字列を展開（例: "1-3" → ["1", "2", "3"]）
- */
+/** 列ID → 時限 → 予約一覧 */
+export type LedgerCellMap = Map<string, Map<string, LedgerCellReservation[]>>;
+
+/** 日付入力を YYYY-MM-DD にそろえる（空なら今日） */
+export function normalizeDateInput(dateStr: string): string {
+  if (!dateStr) return toDateStr(new Date());
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
+  return toDateStr(new Date(dateStr));
+}
+
+/** 時限文字列を展開（"1,2,lunch" / "1-3" → 時限の配列） */
 export function expandPeriod(raw: string): string[] {
   const p = String(raw || '');
-  if (p.includes(',')) {
-    return p.split(',').map(s => s.trim()).filter(Boolean);
-  }
-  if (/^\d+\s*-\s*\d+$/.test(p)) {
-    const [a, b] = p.split('-').map(s => parseInt(s.trim(), 10));
-    if (!Number.isNaN(a) && !Number.isNaN(b)) {
-      const min = Math.min(a, b);
-      const max = Math.max(a, b);
-      const list: string[] = [];
-      for (let x = min; x <= max; x += 1) list.push(String(x));
-      return list;
-    }
-  }
-  return [p];
+  if (p.includes(',')) return p.split(',').map(s => s.trim()).filter(Boolean);
+  const range = /^(\d+)\s*-\s*(\d+)$/.exec(p);
+  if (!range) return [p];
+  const [a, b] = [Number(range[1]), Number(range[2])];
+  const min = Math.min(a, b);
+  return Array.from({ length: Math.abs(a - b) + 1 }, (_, i) => String(min + i));
 }
 
-/**
- * 教室名からCSSクラス名を取得
- */
+const ROOM_CATEGORY_RULES: readonly [RegExp, string][] = [
+  [/^小演習室/, 'room-cat-small'],
+  [/^大演習室/, 'room-cat-large'],
+  [/社会|LL|グローバル/, 'room-cat-purple'],
+  [/モノラボ|視聴覚|多目的/, 'room-cat-blue'],
+  [/サテライト|会議室/, 'room-cat-red']
+];
+
+/** 教室名から列の色分けクラスを決める */
 export function classifyRoom(roomName: string): string {
-  if (!roomName) return ROOM_CATEGORY_CLASSES.DEFAULT;
-  if (ROOM_CATEGORIES.SMALL_SEMINAR.test(roomName)) return ROOM_CATEGORY_CLASSES.SMALL_SEMINAR;
-  if (ROOM_CATEGORIES.LARGE_SEMINAR.test(roomName)) return ROOM_CATEGORY_CLASSES.LARGE_SEMINAR;
-  if (ROOM_CATEGORIES.PURPLE.test(roomName)) return ROOM_CATEGORY_CLASSES.PURPLE;
-  if (ROOM_CATEGORIES.BLUE.test(roomName)) return ROOM_CATEGORY_CLASSES.BLUE;
-  if (ROOM_CATEGORIES.RED.test(roomName)) return ROOM_CATEGORY_CLASSES.RED;
-  return ROOM_CATEGORY_CLASSES.DEFAULT;
+  return ROOM_CATEGORY_RULES.find(([pattern]) => pattern.test(roomName || ''))?.[1] ?? 'room-cat-default';
+}
+
+/** 駐車場名から列の色分けクラスを決める */
+export function classifySpot(name: string): string {
+  if (/東門/.test(name)) return 'room-cat-red';
+  if (/西門/.test(name)) return 'room-cat-blue';
+  return 'room-cat-default';
 }
 
 /**
- * 教室を指定順序でソート
+ * 予約一覧を台帳のセルに割り当てる。
+ * @param ownerUid 指定するとその利用者の予約だけにする（null は未ログイン＝該当なし、undefined は全件）
  */
-export function sortRoomsWithOrder(rooms: Room[]): Room[] {
-  const orderMap = new Map<string, number>();
-  ROOM_DISPLAY_ORDER.forEach((name, index) => orderMap.set(name, index));
-  return [...rooms].sort((a, b) => {
-    const aOrder = orderMap.has(a.name) ? orderMap.get(a.name)! : Number.MAX_SAFE_INTEGER;
-    const bOrder = orderMap.has(b.name) ? orderMap.get(b.name)! : Number.MAX_SAFE_INTEGER;
-    if (aOrder !== bOrder) return aOrder - bOrder;
-    return a.name.localeCompare(b.name, 'ja');
-  });
-}
-
-/**
- * 予約データを台帳のセルマップに変換
- */
-export function mapReservationsToCells(
-  reservations: Reservation[],
-  rooms: Room[],
-  filterMine: boolean
-): Map<string, Map<string, LedgerCellReservation[]>> {
-  const cellMap = new Map<string, Map<string, LedgerCellReservation[]>>();
-  const currentUser = authService.getCurrentUser();
-
-  const allowReservation = (reservation: Reservation) => {
-    if (!filterMine) return true;
-    if (!currentUser) return false;
-    return reservation.createdBy === currentUser.uid;
-  };
-
+export function mapReservationsToCells(reservations: Reservation[], ownerUid?: string | null): LedgerCellMap {
+  const cells: LedgerCellMap = new Map();
   reservations.forEach(reservation => {
-    if (!reservation.roomId || !allowReservation(reservation)) return;
-    const periods = expandPeriod(reservation.period);
-    periods.forEach(period => {
-      const periodKey = String(period);
-      if (!cellMap.has(reservation.roomId)) {
-        cellMap.set(reservation.roomId, new Map());
-      }
-      const periodMap = cellMap.get(reservation.roomId)!;
-      if (!periodMap.has(periodKey)) {
-        periodMap.set(periodKey, []);
-      }
-      const list = periodMap.get(periodKey)!;
-      list.push({
-        id: reservation.id || `${reservation.roomId}-${period}-${list.length}`,
-        title: reservation.title,
-        reservationName: reservation.reservationName,
-        period: periodKey,
-        roomId: reservation.roomId
+    const { roomId } = reservation;
+    if (!roomId) return;
+    if (ownerUid !== undefined && (ownerUid === null || reservation.createdBy !== ownerUid)) return;
+
+    const byPeriod = cells.get(roomId) ?? new Map<string, LedgerCellReservation[]>();
+    cells.set(roomId, byPeriod);
+    expandPeriod(reservation.period).forEach(period => {
+      const items = byPeriod.get(period) ?? [];
+      byPeriod.set(period, items);
+      items.push({
+        id: reservation.id || `${roomId}-${period}-${items.length}`,
+        title: reservation.title || '',
+        reservationName: reservation.reservationName
       });
     });
   });
-
-  const sortCellReservations = (items: LedgerCellReservation[]): LedgerCellReservation[] => {
-    return [...items].sort((a, b) => a.title.localeCompare(b.title, 'ja'));
-  };
-
-  cellMap.forEach(periodMap => {
-    periodMap.forEach((items, key) => {
-      periodMap.set(key, sortCellReservations(items));
-    });
-  });
-
-  return cellMap;
+  cells.forEach(byPeriod =>
+    byPeriod.forEach(items => items.sort((a, b) => a.title.localeCompare(b.title, 'ja')))
+  );
+  return cells;
 }
-

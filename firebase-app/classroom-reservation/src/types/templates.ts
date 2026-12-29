@@ -50,50 +50,9 @@ export interface ConflictInfo {
   };
 }
 
-// バルク適用結果
-export interface BulkApplyResult {
-  success: boolean;
-  applied: number;
-  conflicts: ConflictInfo[];
-  overridden: number;
-  relocated: number;
-  skipped: number;
-  errors: string[];
-  summary: {
-    total: number;
-    success: number;
-    failed: number;
-    warnings: number;
-  };
-}
-
 // 競合解決オプション
 export interface ConflictResolutionOptions {
   forceOverride?: boolean;
   relocateConflicts?: boolean;
   notifyConflicts?: boolean;
-}
-
-// 自動適用オプション
-export interface AutoApplyOptions {
-  dryRun?: boolean;
-  forceOverride?: boolean;
-  conflictResolution?: ConflictResolutionOptions;
-}
-
-// 自動適用結果
-export interface AutoApplyResult {
-  success: boolean;
-  created: number;
-  skipped: number;
-  conflicts: ConflictInfo[];
-  overridden: number;
-  relocated: number;
-  errors: string[];
-  summary: {
-    total: number;
-    success: number;
-    failed: number;
-    warnings: number;
-  };
 }

@@ -20,13 +20,6 @@ export interface UserAccessRecord {
   lastSeenAt: Timestamp;
 }
 
-/** 管理者が一覧から削除した UID（user_profiles 同期で再取り込みしない） */
-export interface UserAccessExclusionRecord {
-  uid: string;
-  excludedAt: Timestamp;
-  excludedBy: string | null;
-}
-
 const exclusionsCollection = 'user_access_exclusions';
 
 async function getExcludedUidSet(): Promise<Set<string>> {
@@ -148,13 +141,6 @@ export const userAccessService = {
       excludedAt: Timestamp.now(),
       excludedBy: excludedBy ?? null
     });
-  },
-
-  /**
-   * 除外を解除（管理者のみ）。次回ログインまたは同期で user_access に戻る。
-   */
-  async clearAccessExclusion(uid: string): Promise<void> {
-    await deleteDoc(doc(db, exclusionsCollection, uid));
   },
 
   /**

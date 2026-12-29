@@ -7,6 +7,8 @@ import React, {
   createContext,
   useContext,
   useEffect,
+  useMemo,
+  useRef,
   useState,
   useCallback
 } from 'react';
@@ -37,6 +39,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loading, setLoading] = useState(true);
+  /** 直前に通知された利用者。undefined は未確定 */
+  const knownUidRef = useRef<string | null | undefined>(undefined);
 
   // 管理者権限をチェック
   const checkAdminStatus = useCallback(async (user: AuthUser | null) => {
@@ -48,10 +52,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      console.log('🔍 管理者権限チェック開始:', user.uid);
       const adminStatus = await adminService.isAdmin(user.uid, user.email);
       setIsAdmin(adminStatus);
-      console.log('🔍 管理者権限チェック結果:', adminStatus);
 
       // スーパー管理者（最初の管理者 or tier=super）チェック
       let superStatus = false;
@@ -77,10 +79,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const unsubscribe = authService.onAuthStateChanged(async (user) => {
       setAuthReady(true);
-      // ログイン切替で教室一覧キャッシュが残ると、理科専用の見え方が取り違えられるため破棄
-      roomsService.clearRoomsCache();
+      // ログイン切替で教室一覧キャッシュが残ると、理科専用の見え方が取り違えられるため破棄。
+      // 初回の認証確定では、先行取得した一覧（read 公開・未絞り込み）をそのまま使う。
+      const uid = user?.uid ?? null;
+      if (knownUidRef.current !== undefined && knownUidRef.current !== uid) {
+        roomsService.clearRoomsCache();
+      }
+      knownUidRef.current = uid;
       setCurrentUser(user);
-      console.log('認証状態変更:', user);
 
       // 管理者権限をチェック
       await checkAdminStatus(user);
@@ -93,7 +99,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const handleLoginSuccess = useCallback(async () => {
     const user = authService.getCurrentUserExtended();
     setCurrentUser(user);
-    console.log('ログイン成功:', user);
     setShowLoginModal(false);
 
     // 管理者権限をチェック
@@ -110,7 +115,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsAdmin(false);
     setIsSuperAdmin(false);
     setLoading(false);
-    console.log('ログアウト成功');
   }, []);
 
   // 管理者権限を手動で再チェック
@@ -120,7 +124,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [currentUser, checkAdminStatus]);
 
-  const value: AuthContextValue = {
+  const value = useMemo<AuthContextValue>(() => ({
     currentUser,
     authReady,
     isAdmin,
@@ -131,7 +135,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     handleLoginSuccess,
     handleLogout,
     refreshAdminStatus
-  };
+  }), [currentUser, authReady, isAdmin, isSuperAdmin, loading, showLoginModal, handleLoginSuccess, handleLogout, refreshAdminStatus]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

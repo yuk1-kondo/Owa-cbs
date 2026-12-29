@@ -5,6 +5,7 @@ import { useParkingAccess } from '../../hooks/useParkingAccess';
 import { ParkingReservationsProvider } from '../../contexts/ParkingReservationsContext';
 import { ParkingSpot, parkingSpotsService } from '../../firebase/parking';
 import { toDateStr } from '../../utils/dateRange';
+import { retryOnce } from '../../utils/retry';
 import SimpleLogin from '../SimpleLogin';
 import ParkingLedgerView from './ParkingLedgerView';
 import ParkingCreateModal from './ParkingCreateModal';
@@ -25,15 +26,22 @@ const ParkingAppInner: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState(() => toDateStr(new Date()));
   const [filterMine, setFilterMine] = useState(false);
   const [spots, setSpots] = useState<ParkingSpot[]>([]);
+  const [spotsLoaded, setSpotsLoaded] = useState(false);
   const [createRequest, setCreateRequest] = useState<{ spotId: string; period: string } | null>(null);
   const [selectedEventId, setSelectedEventId] = useState('');
   const [showLogin, setShowLogin] = useState(false);
 
   useEffect(() => {
-    parkingSpotsService
-      .getAllSpots()
-      .then(list => setSpots(Array.isArray(list) ? list : []))
-      .catch(() => setSpots([]));
+    let active = true;
+    retryOnce(() => parkingSpotsService.getAllSpots())
+      .then(
+        list => active && setSpots(list),
+        () => active && setSpots([])
+      )
+      .finally(() => active && setSpotsLoaded(true));
+    return () => {
+      active = false;
+    };
   }, []);
 
   const previewDateText = useMemo(() => {
@@ -53,6 +61,8 @@ const ParkingAppInner: React.FC = () => {
 
   const handleCellClick = useCallback(
     (spotId: string, period: string) => {
+      // 認証の確認が終わるまでは、ログイン済みの人にログイン画面を出さない
+      if (authLoading) return;
       if (!currentUser) {
         // 未ログインでスロットを押したらログイン画面を出す（台帳の閲覧は全員可）
         setShowLogin(true);
@@ -65,23 +75,12 @@ const ParkingAppInner: React.FC = () => {
       }
       setCreateRequest({ spotId, period });
     },
-    [currentUser, isAdmin, canReserve, parking.loading]
+    [authLoading, currentUser, isAdmin, canReserve, parking.loading]
   );
 
   const handleShiftDate = useCallback((offset: number) => {
     setSelectedDate(prev => shiftDateStr(prev, offset));
   }, []);
-
-  if (authLoading) {
-    return (
-      <div className="main-app">
-        <AppHeader title="桜和高校駐車場予約" current="parking" />
-        <main className="main-content auth-gate">
-          <p className="auth-gate-message">読み込み中…</p>
-        </main>
-      </div>
-    );
-  }
 
   return (
     <div className="main-app">
@@ -126,11 +125,11 @@ const ParkingAppInner: React.FC = () => {
           </div>
           <ParkingLedgerView
             date={selectedDate}
+            spots={spots}
+            spotsLoaded={spotsLoaded}
             filterMine={filterMine}
-            showToolbar={false}
-            onDateChange={setSelectedDate}
             onCellClick={handleCellClick}
-            onReservationClick={id => setSelectedEventId(id)}
+            onReservationClick={setSelectedEventId}
           />
         </div>
       </main>

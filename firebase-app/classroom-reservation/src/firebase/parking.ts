@@ -82,23 +82,6 @@ export const parkingSettingsService = {
     return snap.data() as ParkingSettings;
   },
 
-  async getAccessMode(): Promise<ParkingAccessMode> {
-    const mode = (await this.get()).accessMode;
-    return mode === 'public' ? 'public' : 'group';
-  },
-
-  async getAccessPasscode(): Promise<string> {
-    return String((await this.get()).accessPasscode || '').trim();
-  },
-
-  async setAccessMode(accessMode: ParkingAccessMode, updatedBy: string): Promise<void> {
-    await setDoc(
-      doc(db, COLLECTIONS.SYSTEM_SETTINGS, PARKING_SETTINGS_DOC_ID),
-      { accessMode, updatedBy, updatedAt: Timestamp.now() },
-      { merge: true }
-    );
-  },
-
   async setAccessPasscode(accessPasscode: string, updatedBy: string): Promise<void> {
     await setDoc(
       doc(db, COLLECTIONS.SYSTEM_SETTINGS, PARKING_SETTINGS_DOC_ID),
@@ -113,12 +96,6 @@ export const parkingPrivilegeService = {
     const snap = await getDoc(doc(db, COLLECTIONS.PARKING_GROUP_MEMBERS, uid));
     if (!snap.exists()) return null;
     return { uid: snap.id, ...(snap.data() as object) } as ParkingMemberRecord;
-  },
-
-  async isMember(uid: string): Promise<boolean> {
-    const rec = await this.getMembership(uid);
-    if (!rec) return false;
-    return isParkingMembershipActive(rec);
   },
 
   async listMembers(): Promise<ParkingMemberRecord[]> {

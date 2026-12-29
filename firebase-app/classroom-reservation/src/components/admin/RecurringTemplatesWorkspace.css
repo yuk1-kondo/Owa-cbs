@@ -522,11 +522,6 @@
   border-radius: var(--radius-small) !important;
 }
 
-.rtw-root .rtm-export-options {
-  gap: 6px;
-  font-size: 0.8rem;
-}
-
 /* メッセージ */
 .rtw-root .msg {
   margin-top: var(--spacing-sm);

@@ -3,31 +3,6 @@ import { doc, updateDoc, deleteField } from 'firebase/firestore';
 import { db } from './config';
 import { Room, roomsService } from './firestore';
 
-// GASのスプレッドシートデータをFirebaseに移行するための初期データ
-export const initialRoomsData: Omit<Room, 'id' | 'createdAt'>[] = [
-  { name: '小演習室1', description: '小規模演習室' },
-  { name: '小演習室2', description: '小規模演習室' },
-  { name: '小演習室3', description: '小規模演習室' },
-  { name: '小演習室4', description: '小規模演習室' },
-  { name: '小演習室5', description: '小規模演習室' },
-  { name: '小演習室6', description: '小規模演習室' },
-  { name: '大演習室1', description: '大規模演習室' },
-  { name: '大演習室2', description: '大規模演習室' },
-  { name: '大演習室3', description: '大規模演習室' },
-  { name: '大演習室4', description: '大規模演習室' },
-  { name: '大演習室5', description: '大規模演習室' },
-  { name: '大演習室6', description: '大規模演習室' },
-  { name: 'サテライト', description: 'サテライト教室' },
-  { name: '会議室', description: '会議室' },
-  { name: '社会科教室', description: '社会科専用教室' },
-  { name: 'グローバル教室①', description: 'グローバル教育用教室' },
-  { name: 'グローバル教室②', description: 'グローバル教育用教室' },
-  { name: 'LL教室', description: 'Language Laboratory' },
-  { name: 'モノラボ', description: 'ものづくりラボラトリー' },
-  { name: '視聴覚教室', description: '視聴覚設備完備教室' },
-  { name: '多目的室', description: '多目的利用可能' }
-];
-
 /** 理科グループ専用として追加する実験室（Step 3）。既存教室と同名なら scienceGroupOnly を付与する */
 export const SCIENCE_LAB_ROOMS: Omit<Room, 'id' | 'createdAt'>[] = [
   { name: '生物実験室', description: '生物実験用（理科グループ専用）', scienceGroupOnly: true },

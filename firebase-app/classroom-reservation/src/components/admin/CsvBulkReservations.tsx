@@ -5,6 +5,7 @@ import { roomsService, reservationsService, PERIOD_ORDER, createDateTimeFromPeri
 import { toDateStr } from '../../utils/dateRange';
 import { displayLabel } from '../../utils/periodLabel';
 import { useSystemSettings } from '../../hooks/useSystemSettings';
+import { debug } from '../../utils/debug';
 
 type RoomOption = { id: string; name: string };
 
@@ -249,7 +250,7 @@ export default function CsvBulkReservations({ currentUserId, roomOptions, isAdmi
     try {
       setBusy(true); setMessage('予約作成中...');
       const dates = iterateDates(rangeStart, effectiveEnd);
-      console.log(`📅 CSV一括予約開始: 期間 ${rangeStart} 〜 ${effectiveEnd} (${dates.length}日間), CSV行数: ${rows.length}`);
+      debug(`📅 CSV一括予約開始: 期間 ${rangeStart} 〜 ${effectiveEnd} (${dates.length}日間), CSV行数: ${rows.length}`);
       let created = 0; let skipped = 0; let errors = 0;
       const errorDetails: string[] = [];
       let matchedRows = 0;
@@ -316,7 +317,7 @@ export default function CsvBulkReservations({ currentUserId, roomOptions, isAdmi
         }
       }
 
-      console.log(`📊 CSV一括予約完了: 作成 ${created} / 既存 ${skipped} / 失敗 ${errors}`);
+      debug(`📊 CSV一括予約完了: 作成 ${created} / 既存 ${skipped} / 失敗 ${errors}`);
       if (errors > 0 && errorDetails.length > 0) {
         console.error('エラー詳細:', errorDetails.slice(0, 10)); // 最初の10件のみ
       }

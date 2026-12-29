@@ -75,22 +75,6 @@ export class AdminCache {
     this.isSuperCache.clear();
     this.isSuperInflight.clear();
   }
-
-  /**
-   * isAdmin キャッシュのみクリア
-   */
-  clearIsAdmin(): void {
-    this.isAdminCache.clear();
-    this.isAdminInflight.clear();
-  }
-
-  /**
-   * isSuperAdmin キャッシュのみクリア
-   */
-  clearIsSuperAdmin(): void {
-    this.isSuperCache.clear();
-    this.isSuperInflight.clear();
-  }
 }
 
 // シングルトンインスタンス

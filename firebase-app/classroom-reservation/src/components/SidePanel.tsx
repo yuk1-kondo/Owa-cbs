@@ -14,15 +14,11 @@ import { validateDatesWithinMax } from '../utils/dateValidation';
 import { canBypassSystemReservationDateLimit } from '../utils/reservationLimits';
 import { blockedPeriodsService, getRoomLabel } from '../firebase/blockedPeriods';
 import { useGuidancePrivilege } from '../hooks/useGuidancePrivilege';
-// import { reservationsService } from '../firebase/firestore';
 import './SidePanel.css';
-// import { displayLabel } from '../utils/periodLabel';
-// import { formatPeriodDisplay } from '../utils/periodLabel';
+
 interface SidePanelProps {
   selectedDate?: string;
-  selectedEventId?: string;
   onClose?: () => void;
-  onReservationCreated?: () => void;
   prefilledRoomId?: string;
   prefilledPeriod?: string;
   prefillVersion?: number | null;
@@ -30,9 +26,7 @@ interface SidePanelProps {
 
 export const SidePanel: React.FC<SidePanelProps> = ({
   selectedDate,
-  selectedEventId,
   onClose,
-  onReservationCreated,
   prefilledRoomId,
   prefilledPeriod,
   prefillVersion
@@ -57,12 +51,9 @@ export const SidePanel: React.FC<SidePanelProps> = ({
     
     // 作成された予約をContextに追加（差分更新）
     if (createdReservations && createdReservations.length > 0) {
-      console.log('🎉 予約作成完了。Contextに追加:', createdReservations.length, '件');
       addReservationsToDaily(createdReservations);
       addReservationsToMonthly(createdReservations);
     }
-    
-    try { onReservationCreated && onReservationCreated(); } catch {}
   };
   const formHook = useReservationForm(selectedDate, currentUser, rooms, wrappedOnReservationCreated);
   const lastPrefillVersionRef = useRef<number | null>(null);
@@ -143,18 +134,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({
     selectedRoomId: selectedRoom,
     guidanceMeetingRoomId
   });
-  
-  // 管理者機能の表示状態（簡素化）
-  // const [csvMessage, setCsvMessage] = useState(''); // 未使用のためコメントアウト（将来のCSV処理で再利用）
-  // isSuperAdmin は useAuth から取得するように変更
-
-  
-  // 管理者権限チェック（共通ロジックに統一）
-  // useAuth の isAdmin は「管理者として認識されているか」
-  // さらに、最初の管理者（スーパー管理者）かを判定
-  // 旧: ローカルで super 判定。新: useAuth 側に集約済み。
-
-  // 使わない管理系アクションは撤去（必要時に再実装）
 
   // 重複チェックを実行するためのエフェクト
   useEffect(() => {
@@ -204,9 +183,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({
       weekday: 'long'
     });
   };
-
-  // 予約ラベル正規化（既存データ再書込み）
-  // const handleNormalizeExisting = async () => {};
 
   return (
     <div className="side-panel">
@@ -292,10 +268,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           </div>
         </div>
       )}
-
-
-
-
     </div>
   );
 };

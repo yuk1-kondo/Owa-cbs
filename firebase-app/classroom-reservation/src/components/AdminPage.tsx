@@ -103,11 +103,14 @@ const AdminPage: React.FC = () => {
   }, [sectionParam, accessibleSectionIds]);
 
   useEffect(() => {
+    // 権限が確定するまでは触らない。未ログイン時の「/ へ戻す」と競合して白画面で止まるほか、
+    // スーパー管理者専用の項目を開いたまま再読み込みすると先頭の項目へ戻ってしまう。
+    if (loading || !currentUser || !isAdmin) return;
     const valid = sectionParam && accessibleSectionIds.includes(sectionParam);
     if (!valid) {
       setSearchParams({ section: activeSection }, { replace: true });
     }
-  }, [sectionParam, accessibleSectionIds, activeSection, setSearchParams]);
+  }, [loading, currentUser, isAdmin, sectionParam, accessibleSectionIds, activeSection, setSearchParams]);
 
   const activeMeta = useMemo(
     () => SECTION_DEF.find(s => s.id === activeSection) ?? SECTION_DEF[0],
