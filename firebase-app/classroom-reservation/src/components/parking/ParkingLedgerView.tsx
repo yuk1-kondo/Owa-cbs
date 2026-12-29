@@ -11,7 +11,6 @@ import { authService } from '../../firebase/auth';
 
 interface ParkingLedgerViewProps {
   date: string;
-  authReady: boolean;
   filterMine?: boolean;
   showToolbar?: boolean;
   onDateChange?: (dateStr: string) => void;
@@ -90,7 +89,6 @@ const mapReservationsToCells = (
 
 export const ParkingLedgerView: React.FC<ParkingLedgerViewProps> = ({
   date,
-  authReady,
   filterMine = false,
   showToolbar = true,
   onDateChange,
@@ -107,7 +105,6 @@ export const ParkingLedgerView: React.FC<ParkingLedgerViewProps> = ({
 
   useEffect(() => {
     let active = true;
-    if (!authReady) return;
     setSpotsLoaded(false);
     parkingSpotsService
       .getAllSpots()
@@ -125,23 +122,22 @@ export const ParkingLedgerView: React.FC<ParkingLedgerViewProps> = ({
     return () => {
       active = false;
     };
-  }, [authReady]);
+  }, []);
 
   useEffect(() => {
-    if (!authReady || !date) return;
+    if (!date) return;
     const start = new Date(`${date}T00:00:00`);
     const end = new Date(`${date}T23:59:59`);
     setRange(start, end);
-  }, [date, setRange, authReady]);
+  }, [date, setRange]);
 
   useEffect(() => {
     const handler = () => {
-      if (!authReady) return;
       void refetch();
     };
     window.addEventListener('parking:changed', handler);
     return () => window.removeEventListener('parking:changed', handler);
-  }, [refetch, authReady]);
+  }, [refetch]);
 
   useEffect(() => {
     const onChanged = (ev: Event) => {
@@ -168,14 +164,14 @@ export const ParkingLedgerView: React.FC<ParkingLedgerViewProps> = ({
   );
 
   useEffect(() => {
-    if (!authReady || !spotsLoaded || reservationsLoading) {
+    if (!spotsLoaded || reservationsLoading) {
       if (!revealedRef.current) setLoading(true);
       return;
     }
     revealedRef.current = true;
     const timer = setTimeout(() => setLoading(false), 120);
     return () => clearTimeout(timer);
-  }, [authReady, spotsLoaded, reservationsLoading, date]);
+  }, [spotsLoaded, reservationsLoading, date]);
 
   const handleDateChange = useCallback(
     (next: string) => {

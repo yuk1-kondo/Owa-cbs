@@ -145,14 +145,28 @@ export const parkingPrivilegeService = {
 };
 
 export const parkingSpotsService = {
-  async ensureSpots(): Promise<{ added: string[]; skipped: string[] }> {
+  async ensureSpots(): Promise<{ added: string[]; updated: string[]; skipped: string[] }> {
     const added: string[] = [];
+    const updated: string[] = [];
     const skipped: string[] = [];
     for (const template of PARKING_SPOTS) {
       const ref = doc(db, COLLECTIONS.PARKING_SPOTS, template.id);
       const snap = await getDoc(ref);
       if (snap.exists()) {
-        skipped.push(template.name);
+        // 既存枠は予約データを保持したまま、名称・説明のみ最新の定数へ同期する
+        const current = snap.data() as { name?: string; description?: string };
+        const needsUpdate =
+          current?.name !== template.name || current?.description !== template.description;
+        if (needsUpdate) {
+          await setDoc(
+            ref,
+            { name: template.name, description: template.description },
+            { merge: true }
+          );
+          updated.push(template.name);
+        } else {
+          skipped.push(template.name);
+        }
         continue;
       }
       await setDoc(ref, {
@@ -162,12 +176,23 @@ export const parkingSpotsService = {
       });
       added.push(template.name);
     }
-    return { added, skipped };
+    return { added, updated, skipped };
   },
 
   async getAllSpots(): Promise<ParkingSpot[]> {
     const snap = await getDocs(collection(db, COLLECTIONS.PARKING_SPOTS));
-    const list = snap.docs.map(d => ({ ...(d.data() as object), id: d.id })) as ParkingSpot[];
+    const nameById = new Map<string, { name: string; description: string }>(
+      PARKING_SPOTS.map(s => [s.id, { name: s.name, description: s.description }])
+    );
+    // 既知IDは定数の名称を優先（Firestore に旧名が残っていても台帳表示をすぐ直す）
+    const list = snap.docs.map(d => {
+      const data = { ...(d.data() as object), id: d.id } as ParkingSpot;
+      const template = nameById.get(String(d.id));
+      if (template) {
+        return { ...data, name: template.name, description: template.description };
+      }
+      return data;
+    });
     const order = new Map<string, number>(PARKING_SPOT_ORDER.map((id, i) => [id, i]));
     return list.sort((a, b) => {
       const ai = order.has(String(a.id)) ? order.get(String(a.id))! : Number.MAX_SAFE_INTEGER;

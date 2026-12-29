@@ -214,6 +214,8 @@ Firebase 初期化は `src/firebase/config.ts` で行い、原則：
 | 予約・スロット実装 | `classroom-reservation/src/firebase/firestore.ts` |
 | 引き継ぎ（2026-04 台帳・ルール対応の記録） | `firebase-app/docs/HANDOVER_2026-04-15_ledger-firestore-rules.md` |
 | 引き継ぎ（2026-08 駐車場追加後の教室台帳初回表示） | `firebase-app/docs/HANDOVER_2026-08-27_ledger-first-load-parking.md` |
+| 計画（2026-09 教室トップ初回読み込み改善） | `firebase-app/docs/PLAN_2026-09-08_classroom-first-load.md` |
+| 引き継ぎ（2026-09 初回読み込み改善・駐車場UX・駐車場名） | `firebase-app/docs/HANDOVER_2026-09-09_first-load-and-parking-ux.md` |
 | 週末作業メモ（駐車場テスト・ルール復旧・構想） | `firebase-app/docs/HANDOVER_2026-08-27_weekend-parking-work.md` |
 | 認証 | `classroom-reservation/src/firebase/auth.ts` |
 | 管理者 | `classroom-reservation/src/firebase/admin.ts` |
@@ -241,6 +243,9 @@ Firebase 初期化は `src/firebase/config.ts` で行い、原則：
 | 2026-03-21 | v2.10.0 | 予約禁止期間設定を拡張。教室・時限ともに複数選択可能（トグルボタン UI）。BlockedPeriod に roomIds / roomNames / periods フィールドを追加。旧データ（単一 roomId）との後方互換性を維持。予約フォームの禁止チェックに時限情報を連携。 |
 | 2026-04-15 | — | 一般ユーザー台帳・予約まわり：`rooms` / `reservations` / `reservation_slots` の Security Rules を認証ベースに整理（一覧クエリ・トランザクション・作成失敗の解消）。`getAllRooms` 等の `id` マッピング修正（`...data` 後に `id: docSnap.id`）。詳細は `HANDOVER_2026-04-15_ledger-firestore-rules.md`。 |
 | 2026-08-27 | v2.18.1（未デプロイ） / 本番 v2.17.5 | 教室台帳：コード側改修（スケルトン・refetch 等）と、本番障害の原因特定（`rooms`/`reservations` 認証必須化）。本番は rules のみ復旧（read 公開に戻す）。週末駐車場テスト用メモ `HANDOVER_2026-08-27_weekend-parking-work.md`。 |
+| 2026-09-08 | v2.20.1 | 教室トップ初回読み込みが遅い件の原因整理と改善計画（当時未実装）。`PLAN_2026-09-08_classroom-first-load.md`。 |
+| 2026-09-09 | **v2.21.0** | フェーズ1: ルートのコード分割（`ParkingApp`/`AdminPage` を lazy）、`AuthProvider` 化（認証リスナー1本化）。駐車場: ログイン案内バナー削除・スロットクリックでログイン。駐車場4枠名称変更＋`ensureSpots` で既存名同期。Hosting のみデプロイ。 |
+| 2026-09-09 | **v2.22.0** | フェーズ2-A: 教室・当日予約の先行取得（`authReady` 待ち解除）。予約は表示日1日分のみ。空セル対策（教室＋予約揃うまでスケルトン）は維持。本番確認OK。詳細は `HANDOVER_2026-09-09_first-load-and-parking-ux.md`。 |
 
 ---
 

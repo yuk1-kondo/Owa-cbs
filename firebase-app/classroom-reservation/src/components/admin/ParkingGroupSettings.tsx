@@ -85,10 +85,11 @@ export const ParkingGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
     setSpotLoading(true);
     setSpotMessage(null);
     try {
-      const { added, skipped } = await parkingSpotsService.ensureSpots();
+      const { added, updated, skipped } = await parkingSpotsService.ensureSpots();
       const parts: string[] = [];
       if (added.length) parts.push(`新規追加: ${added.join('、')}`);
-      if (skipped.length) parts.push(`既に登録済: ${skipped.join('、')}`);
+      if (updated.length) parts.push(`名称を更新: ${updated.join('、')}`);
+      if (skipped.length) parts.push(`変更なし: ${skipped.join('、')}`);
       setSpotMessage(parts.length ? parts.join(' / ') : '処理しました。');
     } catch (e: any) {
       const code = String(e?.code || '');
@@ -213,9 +214,9 @@ export const ParkingGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
       </section>
 
       <section className="admin-settings-section">
-        <h4>入場パスコード</h4>
+        <h4>入場パスコード（旧設定）</h4>
         <p className="admin-settings-desc">
-          駐車場ボタンは全員に表示されます。画面を開くには、ここで設定した6桁のパスコードが必要です。
+          以前は画面の入場制限に使っていました。現在は台帳の閲覧は全員、予約は下記のグループメンバーに制限しているため、パスコードは使用されません。
         </p>
         <div className="admin-settings-block__row" style={{ marginBottom: '8px' }}>
           <label className="admin-settings-block__label">現在のパスコード</label>
@@ -264,7 +265,8 @@ export const ParkingGroupSettings: React.FC<Props> = ({ currentUserId, hideTitle
         <section>
           <h4>駐車場グループメンバー</h4>
           <p className="admin-settings-desc">
-            他人の駐車場予約を削除できる人です。通常の予約は、パスコードを知っているログイン済みユーザーなら自分の分を作成・削除できます。
+            ここに登録したユーザーが駐車場の予約を作成できます。管理者はグループ未登録でも常に予約・編集・削除の全権限を持ちます。
+            「他人の予約を削除」にチェックを入れたメンバーは、他の人の予約も削除できます。
           </p>
           {memberMessage && <p className="admin-settings-message">{memberMessage}</p>}
           {memberLoading ? (

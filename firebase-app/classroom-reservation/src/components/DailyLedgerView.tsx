@@ -147,9 +147,9 @@ export const DailyLedgerView: React.FC<DailyLedgerViewProps> = ({
 
   useEffect(() => {
     let active = true;
-    if (!authReady) {
-      return;
-    }
+    // 教室一覧は Firestore ルール上 read 公開。認証完了を待たずに先行取得する。
+    // 権限未確定のうちは isAdmin/isScienceMember=false で「理科専用は非表示」の安全側。
+    // 認証後に本 effect が再実行され（deps に authReady 等）、必要なら理科専用列を足す。
     setRoomsLoaded(false);
     roomsService
       .getAllRooms()
@@ -172,12 +172,12 @@ export const DailyLedgerView: React.FC<DailyLedgerViewProps> = ({
   }, [isAdmin, isScienceMember, authReady]);
 
   useEffect(() => {
-    if (!authReady) return;
+    // 予約も read 公開のため認証完了を待たずに先行取得する（初回表示の待ちを短縮）。
     if (!normalizedDate) return;
     const start = new Date(`${normalizedDate}T00:00:00`);
     const end = new Date(`${normalizedDate}T23:59:59`);
     setRange(start, end);
-  }, [normalizedDate, setRange, authReady]);
+  }, [normalizedDate, setRange]);
 
   // 予約変更イベントを受けて当日範囲を即時再読込（同一日付だと setRange は再取得しない）
   useEffect(() => {
@@ -239,16 +239,18 @@ export const DailyLedgerView: React.FC<DailyLedgerViewProps> = ({
 
   const toolbarClassName = showFilterMineToggle ? 'ledger-toolbar' : 'ledger-toolbar ledger-toolbar--compact';
 
-  // 初回は教室と予約の両方が揃うまでスケルトン。出してからは同一日の refetch で点滅させない
+  // 初回は教室と予約の両方が揃うまでスケルトン（空セル対策は維持）。
+  // 認証完了は待たない（教室・予約とも read 公開のため先行取得できる）。
+  // 一度出してからは同一日の refetch で点滅させない。
   useEffect(() => {
-    if (!authReady || !roomsLoaded || reservationsLoading) {
+    if (!roomsLoaded || reservationsLoading) {
       if (!revealedRef.current) setLoading(true);
       return;
     }
     revealedRef.current = true;
     const timer = setTimeout(() => setLoading(false), 120);
     return () => clearTimeout(timer);
-  }, [authReady, roomsLoaded, reservationsLoading, normalizedDate]);
+  }, [roomsLoaded, reservationsLoading, normalizedDate]);
 
   // Shift+ホイールで横スクロール、縦スクロール時の横移動を防止
   useEffect(() => {

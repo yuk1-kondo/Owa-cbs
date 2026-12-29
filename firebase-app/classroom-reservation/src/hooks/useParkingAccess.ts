@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { parkingPrivilegeService } from '../firebase/parking';
 
 /**
- * 駐車場の削除権限。呼び出し元の useAuth 結果を渡すこと
+ * 駐車場の予約・削除権限。呼び出し元の useAuth 結果を渡すこと
  * （内部で useAuth すると onAuthStateChanged と教室キャッシュ破棄が二重になる）。
- * 画面への入場はログイン＋パスコード（ParkingApp）。データ権限は認証済みなら全員。
+ * 台帳の閲覧は全員可能。予約の作成は parking_group_members 登録者と管理者のみ。
+ * 管理者はグループ未登録でも常に予約・編集・削除の全権限を持つ。
  */
 export function useParkingAccess(
   uid: string | undefined,
@@ -13,17 +14,23 @@ export function useParkingAccess(
   const { isAdmin, authReady } = auth;
   const [isMember, setIsMember] = useState(false);
   const [canDeleteOthers, setCanDeleteOthers] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [membershipLoading, setMembershipLoading] = useState(true);
 
   const refresh = useCallback(async () => {
+    if (isAdmin) {
+      setIsMember(false);
+      setCanDeleteOthers(true);
+      setMembershipLoading(false);
+      return;
+    }
     if (!authReady) return;
     if (!uid) {
       setIsMember(false);
       setCanDeleteOthers(false);
-      setLoading(false);
+      setMembershipLoading(false);
       return;
     }
-    setLoading(true);
+    setMembershipLoading(true);
     try {
       const rec = await parkingPrivilegeService.getMembership(uid);
       const member = !!rec && rec.active !== false;
@@ -33,15 +40,16 @@ export function useParkingAccess(
       setIsMember(false);
       setCanDeleteOthers(false);
     } finally {
-      setLoading(false);
+      setMembershipLoading(false);
     }
-  }, [uid, authReady]);
+  }, [uid, authReady, isAdmin]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  const canAccess = Boolean(uid);
+  const canReserve = isAdmin || isMember;
+  const loading = isAdmin ? false : membershipLoading;
 
   const canDeleteReservation = (createdBy?: string) => {
     if (!uid) return false;
@@ -52,8 +60,9 @@ export function useParkingAccess(
 
   return {
     isMember,
-    canAccess,
-    canDeleteOthers,
+    isAdmin,
+    canReserve,
+    canDeleteOthers: isAdmin || canDeleteOthers,
     canDeleteReservation,
     loading,
     refresh
